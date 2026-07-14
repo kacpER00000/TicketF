@@ -1,0 +1,54 @@
+package org.ticketf_backend.model;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.util.List;
+
+@Entity
+@Table(name="Seat", schema = "ticketf")
+@Data
+@NoArgsConstructor
+public class Seat {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name="seat_id")
+    @Setter
+    @Getter
+    private Long seatId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name="location_id")
+    @JsonIgnore
+    @Setter
+    @Getter
+    private Location location;
+
+    @Column(name="sector")
+    @Setter
+    @Getter
+    private String sector;
+
+    @Column(name="row_number")
+    @Setter
+    @Getter
+    private Integer rowNumber;
+
+    @Column(name="seat_number")
+    @Setter
+    @Getter
+    private Integer seatNumber;
+
+    @OneToMany(mappedBy = "seat", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JsonIgnore
+    @Getter
+    private List<EventSeat> eventSeats;
+
+    Seat(Location location, String sector, Integer rowNumber, Integer seatNumber) {
+        this.location = location;
+        this.sector = sector;
+        this.rowNumber = rowNumber;
+        this.seatNumber = seatNumber;
+    }
+}
