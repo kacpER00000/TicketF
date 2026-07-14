@@ -1,0 +1,23 @@
+# IntelliJ files
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# VS Code 
+.vscode/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# --- BACKEND (Java) ---
+backend/TicketF_backend/target/
+backend/TicketF_backend/.mvn/wrapper/maven-wrapper.jar
+!backend/TicketF_backend/.mvn/wrapper/maven-wrapper.jar
+
+# --- FRONTEND (React) ---
+frontend/TicketF_frontend/node_modules/
+frontend/TicketF_frontend/dist/
+frontend/TicketF_frontend/build/
+frontend/TicketF_frontend/.env.local
