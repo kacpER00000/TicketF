@@ -10,7 +10,7 @@
 # System files
 .DS_Store
 Thumbs.db
-
+.env
 # --- BACKEND (Java) ---
 backend/TicketF_backend/target/
 backend/TicketF_backend/.mvn/wrapper/maven-wrapper.jar
