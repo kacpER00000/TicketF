@@ -49,6 +49,15 @@ public class Artist {
     @Getter
     private List<Event> events;
 
+    @Column(name="img_url")
+    @Getter
+    @Setter
+    private String imgUrl;
+    @Column(name="img_id")
+    @Getter
+    @Setter
+    private String imgId;
+
     Artist(String firstName, String lastName, LocalDate birthDate, String birthplace, String description) {
         this.firstName = firstName;
         this.lastName = lastName;

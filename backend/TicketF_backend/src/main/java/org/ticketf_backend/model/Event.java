@@ -77,6 +77,15 @@ public class Event {
     @Getter
     private List<EventSeat> eventSeats;
 
+    @Column(name="img_url")
+    @Getter
+    @Setter
+    private String imgUrl;
+    @Column(name="img_id")
+    @Getter
+    @Setter
+    private String imgId;
+
     Event(String name, LocalDateTime startDate, LocalDateTime endDate, Location location, Organizer organizer, String description) {
         this.name = name;
         this.startDate = startDate;

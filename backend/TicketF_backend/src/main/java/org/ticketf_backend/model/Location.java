@@ -37,6 +37,15 @@ public class Location {
     @Getter
     private List<Seat> seats;
 
+    @Column(name="img_url")
+    @Getter
+    @Setter
+    private String imgUrl;
+    @Column(name="img_id")
+    @Getter
+    @Setter
+    private String imgId;
+
     Location(Long locationId, String cityCode, String name) {
         this.locationId = locationId;
         this.cityCode = cityCode;
