@@ -10,6 +10,7 @@ import org.ticketf_backend.repository.UserRepository;
 import org.ticketf_backend.request.UserRequest;
 
 import java.util.NoSuchElementException;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -24,7 +25,7 @@ public class UserService {
         userRepository.save(user);
     }
     @Transactional
-    public UserDTO updateUser(UserRequest updateRequest, Long loggedUserId) {
+    public UserDTO updateUser(UserRequest updateRequest, UUID loggedUserId) {
         User userToUpdate = getUserEntity(loggedUserId);
         userToUpdate.setFirstName(updateRequest.getFirstName());
         userToUpdate.setLastName(updateRequest.getLastName());
@@ -33,12 +34,12 @@ public class UserService {
         userRepository.save(userToUpdate);
         return mapToDTO(userToUpdate);
     }
-    public void deleteUser(Long loggedUserId) {
+    public void deleteUser(UUID loggedUserId) {
         User userToDelete = getUserEntity(loggedUserId);
         userRepository.delete(userToDelete);
     }
 
-    public UserDTO getUserById(Long loggedUserId) {
+    public UserDTO getUserById(UUID loggedUserId) {
         User userToGet = getUserEntity(loggedUserId);
         return mapToDTO(userToGet);
     }
@@ -47,7 +48,7 @@ public class UserService {
         return new UserDTO(user.getEmail(),user.getFirstName(), user.getLastName());
     }
 
-    private User getUserEntity(Long userId) {
+    private User getUserEntity(UUID userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new NoSuchElementException("User with this id don't exist"));
     }

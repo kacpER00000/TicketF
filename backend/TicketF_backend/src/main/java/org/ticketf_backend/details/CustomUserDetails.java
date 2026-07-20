@@ -8,13 +8,14 @@ import org.ticketf_backend.model.User;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 public class CustomUserDetails implements UserDetails{
     private final User user;
     public CustomUserDetails(User user) {
         this.user = user;
     }
-    public Long getUserId(){return user.getUserId();}
+    public UUID getUserId(){return user.getUserId();}
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
