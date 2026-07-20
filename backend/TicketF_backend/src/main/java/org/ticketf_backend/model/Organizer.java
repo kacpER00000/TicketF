@@ -8,7 +8,6 @@ import java.util.List;
 
 @Entity
 @Table(name="Organizer", schema = "ticketf")
-@Data
 @NoArgsConstructor
 public class Organizer {
     @Id
@@ -33,8 +32,28 @@ public class Organizer {
     @Getter
     private List<Event> events;
 
+    @Column(name="img_url")
+    @Getter
+    @Setter
+    private String imgUrl;
+    @Column(name="img_id")
+    @Getter
+    @Setter
+    private String imgId;
+
     Organizer(String shortName, String fullName) {
         this.shortName = shortName;
         this.fullName = fullName;
     }
+
+    public void addEvent(Event event) {
+        this.events.add(event);
+        event.setOrganizer(this);
+    }
+
+    public void removeEvent(Event event) {
+        this.events.remove(event);
+        event.setOrganizer(null);
+    }
+
 }

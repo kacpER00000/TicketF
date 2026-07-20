@@ -6,18 +6,18 @@ import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Table(name="Ticket", schema = "ticketf")
-@Data
 @NoArgsConstructor
 public class Ticket {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name="ticket_id")
     @Setter
     @Getter
-    private Long ticketId;
+    private UUID ticketId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="owner_id")
@@ -25,13 +25,6 @@ public class Ticket {
     @Setter
     @Getter
     private User owner;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name="event_id")
-    @JsonIgnore
-    @Setter
-    @Getter
-    private Event event;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="order_id")
@@ -53,9 +46,8 @@ public class Ticket {
     @Getter
     private LocalDateTime createdAt;
 
-    Ticket(User owner, Event event, Order order, EventSeat eventSeat) {
+    Ticket(User owner, Order order, EventSeat eventSeat) {
         this.owner = owner;
-        this.event = event;
         this.order = order;
         this.eventSeat = eventSeat;
     }

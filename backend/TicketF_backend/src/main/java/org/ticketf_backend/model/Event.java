@@ -9,7 +9,6 @@ import java.util.List;
 
 @Entity
 @Table(name="Event", schema = "ticketf")
-@Data
 @NoArgsConstructor
 public class Event {
     @Id
@@ -53,27 +52,13 @@ public class Event {
     @Getter
     private String description;
 
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-        name = "Event_Artist",
-        schema = "ticketf",
-        joinColumns = @JoinColumn(name = "event_id"),
-        inverseJoinColumns = @JoinColumn(name = "artist_id")
-    )
+    @OneToMany(mappedBy = "artist", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JsonIgnore
-    @Setter
     @Getter
-    private List<Artist> artists;
+    private List<EventArtist> eventArtists;
 
     @OneToMany(mappedBy = "event", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JsonIgnore
-    @Setter
-    @Getter
-    private List<Ticket> tickets;
-
-    @OneToMany(mappedBy = "event", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    @JsonIgnore
-    @Setter
     @Getter
     private List<EventSeat> eventSeats;
 
@@ -93,5 +78,24 @@ public class Event {
         this.location = location;
         this.organizer = organizer;
         this.description = description;
+    }
+
+    public void addEventArtist(EventArtist eventArtist) {
+        this.eventArtists.add(eventArtist);
+        eventArtist.setEvent(this);
+    }
+
+    public void removeEventArtist(EventArtist eventArtist) {
+        this.eventArtists.remove(eventArtist);
+        eventArtist.setEvent(null);
+    }
+
+    public void addEventSeat(EventSeat eventSeat) {
+        this.eventSeats.add(eventSeat);
+        eventSeat.setEvent(this);
+    }
+    public void removeEventSeat(EventSeat eventSeat) {
+        this.eventSeats.remove(eventSeat);
+        eventSeat.setEvent(null);
     }
 }

@@ -8,7 +8,6 @@ import java.util.List;
 
 @Entity
 @Table(name="Seat", schema = "ticketf")
-@Data
 @NoArgsConstructor
 public class Seat {
     @Id
@@ -51,4 +50,16 @@ public class Seat {
         this.rowNumber = rowNumber;
         this.seatNumber = seatNumber;
     }
+
+    public void addEventSeat(EventSeat eventSeat) {
+        this.eventSeats.add(eventSeat);
+        eventSeat.setSeat(this);
+    }
+
+    public void removeEventSeat(EventSeat eventSeat) {
+        this.eventSeats.remove(eventSeat);
+        eventSeat.setSeat(null);
+    }
+
+
 }
