@@ -7,18 +7,18 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Table(name="Order",schema = "ticketf")
-@Data
 @NoArgsConstructor
 public class Order {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name="order_id")
     @Setter
     @Getter
-    private Long orderId;
+    private UUID orderId;
     @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JoinColumn(name="user_id")
     @JsonIgnore
@@ -57,17 +57,21 @@ public class Order {
 
     public void addPayment(Payment payment) {
         this.payments.add(payment);
+        payment.setOrder(this);
     }
 
     public void removePayment(Payment payment) {
         this.payments.remove(payment);
+        payment.setOrder(null);
     }
 
     public void addTicket(Ticket ticket) {
         this.tickets.add(ticket);
+        ticket.setOrder(this);
     }
 
     public void removeTicket(Ticket ticket) {
         this.tickets.remove(ticket);
+        ticket.setOrder(null);
     }
 }

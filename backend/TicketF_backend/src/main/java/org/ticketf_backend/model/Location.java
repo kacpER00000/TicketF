@@ -8,10 +8,10 @@ import java.util.List;
 
 @Entity
 @Table(name="Location", schema = "ticketf")
-@Data
 @NoArgsConstructor
 public class Location {
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name="location_id")
     @Setter
     @Getter
@@ -50,5 +50,25 @@ public class Location {
         this.locationId = locationId;
         this.cityCode = cityCode;
         this.name = name;
+    }
+
+    public void addEvent(Event event) {
+        this.events.add(event);
+        event.setLocation(this);
+    }
+
+    public void removeEvent(Event event) {
+        this.events.remove(event);
+        event.setLocation(null);
+    }
+
+    public void addSeat(Seat seat) {
+        this.seats.add(seat);
+        seat.setLocation(this);
+    }
+
+    public void removeSeat(Seat seat) {
+        this.seats.remove(seat);
+        seat.setLocation(null);
     }
 }

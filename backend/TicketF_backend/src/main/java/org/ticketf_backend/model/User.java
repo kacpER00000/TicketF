@@ -5,18 +5,18 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Table(name="user",schema = "ticketf")
-@Data
 @NoArgsConstructor
 public class User {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name="user_id")
     @Setter
     @Getter
-    private Long userId;
+    private UUID userId;
     @Column(name="email")
     @Setter
     @Getter
@@ -51,14 +51,18 @@ public class User {
     }
     public void addOrder(Order order) {
         this.orders.add(order);
+        order.setUser(this);
     }
     public void removeOrder(Order order) {
         this.orders.remove(order);
+        order.setUser(null);
     }
     public void addTicket(Ticket ticket) {
         this.tickets.add(ticket);
+        ticket.setOwner(this);
     }
     public void removeTicket(Ticket ticket) {
         this.tickets.remove(ticket);
+        ticket.setOwner(null);
     }
 }

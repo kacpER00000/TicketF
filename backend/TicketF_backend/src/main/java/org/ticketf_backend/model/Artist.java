@@ -9,7 +9,6 @@ import java.util.List;
 
 @Entity
 @Table(name="Artist", schema = "ticketf")
-@Data
 @NoArgsConstructor
 public class Artist {
     @Id
@@ -44,10 +43,10 @@ public class Artist {
     @Getter
     private String description;
 
-    @ManyToMany(mappedBy = "artists", fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "artist", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JsonIgnore
     @Getter
-    private List<Event> events;
+    private List<EventArtist> eventArtists;
 
     @Column(name="img_url")
     @Getter
@@ -64,5 +63,15 @@ public class Artist {
         this.birthDate = birthDate;
         this.birthplace = birthplace;
         this.description = description;
+    }
+
+    public void addEventArtist(EventArtist eventArtist) {
+        this.eventArtists.add(eventArtist);
+        eventArtist.setArtist(this);
+    }
+
+    public void removeEventArtist(EventArtist eventArtist) {
+        this.eventArtists.remove(eventArtist);
+        eventArtist.setArtist(null);
     }
 }
