@@ -52,7 +52,7 @@ public class Event {
     @Getter
     private String description;
 
-    @OneToMany(mappedBy = "artist", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "event", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JsonIgnore
     @Getter
     private List<EventArtist> eventArtists;

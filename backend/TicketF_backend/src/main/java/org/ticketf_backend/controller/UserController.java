@@ -11,7 +11,7 @@ import org.ticketf_backend.request.UserRequest;
 import org.ticketf_backend.service.UserService;
 
 @RestController
-@RequestMapping("/api/user")
+@RequestMapping("/api/user/me")
 @RequiredArgsConstructor
 public class UserController {
     private final UserService userService;
