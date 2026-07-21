@@ -12,12 +12,13 @@ import java.util.NoSuchElementException;
 @ControllerAdvice
 public class GlobalExceptionHandler {
     @ExceptionHandler({NoSuchElementException.class, UsernameNotFoundException.class})
-    public ResponseEntity<ErrorDTO> handleNotFoundException(NoSuchElementException ex) {
+    public ResponseEntity<ErrorDTO> handleNoSuchElementFoundException(RuntimeException ex) {
         ErrorDTO error = new ErrorDTO("404", ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorDTO> handleIllegalArgumentException(IllegalArgumentException ex) {
+
+    @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
+    public ResponseEntity<ErrorDTO> handleIllegalArgumentException(RuntimeException ex) {
         ErrorDTO error = new ErrorDTO("400", ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
