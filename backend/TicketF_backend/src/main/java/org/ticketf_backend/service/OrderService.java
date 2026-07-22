@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.ticketf_backend.dto.OrderDTO;
 import org.ticketf_backend.model.CartRedisModel;
 import org.ticketf_backend.model.Order;
 import org.ticketf_backend.model.SeatRedisModel;
@@ -24,7 +25,7 @@ public class OrderService {
     private final RedisTemplate<String, Object> redisTemplate;
 
     @Transactional
-    public UUID createOrder(UUID loggedUserId){
+    public OrderDTO createOrder(UUID loggedUserId){
         String loggedUserCartKey = "cart:" + loggedUserId;
         if(!redisTemplate.hasKey(loggedUserCartKey)){
             throw new IllegalStateException("Cart is empty.");
@@ -40,7 +41,7 @@ public class OrderService {
         Order savedOrder=orderRepository.save(order);
         redisTemplate.expire(loggedUserCartKey, Duration.ofSeconds(300));
         updateTimer(cart.getReservedSeats());
-        return savedOrder.getOrderId();
+        return new OrderDTO(savedOrder.getOrderId());
     }
 
     public void changeOrderStatus(UUID orderId, String status){
