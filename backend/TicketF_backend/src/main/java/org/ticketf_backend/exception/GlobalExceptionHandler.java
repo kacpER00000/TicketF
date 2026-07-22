@@ -1,5 +1,6 @@
 package org.ticketf_backend.exception;
 
+import com.stripe.exception.StripeException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -17,7 +18,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
-    @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
+    @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class, StripeException.class})
     public ResponseEntity<ErrorDTO> handleIllegalArgumentException(RuntimeException ex) {
         ErrorDTO error = new ErrorDTO("400", ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
