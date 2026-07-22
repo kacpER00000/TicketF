@@ -1,0 +1,64 @@
+package org.ticketf_backend.service;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.ticketf_backend.model.CartRedisModel;
+import org.ticketf_backend.model.Order;
+import org.ticketf_backend.model.SeatRedisModel;
+import org.ticketf_backend.model.User;
+import org.ticketf_backend.repository.OrderRepository;
+import org.ticketf_backend.repository.UserRepository;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class OrderService {
+    private final OrderRepository orderRepository;
+    private final UserRepository userRepository;
+    private final RedisTemplate<String, Object> redisTemplate;
+
+    @Transactional
+    public UUID createOrder(UUID loggedUserId){
+        String loggedUserCartKey = "cart:" + loggedUserId;
+        if(!redisTemplate.hasKey(loggedUserCartKey)){
+            throw new IllegalStateException("Cart is empty.");
+        }
+        CartRedisModel cart = (CartRedisModel) redisTemplate.opsForValue().get(loggedUserCartKey);
+        Float totalAmount = cart.getTemporaryTotalAmount();
+        User loggedUser = getUserEntity(loggedUserId);
+        Order order = new Order();
+        order.setUser(loggedUser);
+        order.setTotalAmount(totalAmount);
+        order.setStatus("PENDING");
+        loggedUser.addOrder(order);
+        Order savedOrder=orderRepository.save(order);
+        redisTemplate.expire(loggedUserCartKey, Duration.ofSeconds(300));
+        updateTimer(cart.getReservedSeats());
+        return savedOrder.getOrderId();
+    }
+
+    public void changeOrderStatus(UUID orderId, String status){
+        Order order = orderRepository.findById(orderId).orElseThrow(() -> new NoSuchElementException("Order does not exist"));
+        if (!status.equals("CANCELED") && !status.equals("PAID")) {
+            throw new IllegalArgumentException("Invalid order status");
+        }
+        order.setStatus(status);
+    }
+
+    private User getUserEntity(UUID loggedUserId){
+        return userRepository.findById(loggedUserId).orElseThrow(() -> new NoSuchElementException("User with this id don't exist"));
+    }
+
+    private void updateTimer(List<SeatRedisModel> seatRedisModels) {
+        for (SeatRedisModel seat : seatRedisModels) {
+            String oldLockKey = "lock:event:" + seat.getEventId() + ":seat:" + seat.getSeatId();
+            redisTemplate.expire(oldLockKey, Duration.ofSeconds(300));
+        }
+    }
+}
