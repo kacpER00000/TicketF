@@ -4,6 +4,7 @@ import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;
 import com.stripe.model.PaymentIntent;
 import com.stripe.param.PaymentIntentCreateParams;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.ticketf_backend.dto.PaymentTokenDTO;
@@ -22,6 +23,7 @@ public class PaymentService {
     private final OrderRepository orderRepository;
     private final StripeClient client;
 
+    @Transactional
     public PaymentTokenDTO createPaymentIntent(UUID orderId) throws StripeException {
         Order order = orderRepository.findById(orderId).orElseThrow(() -> new NoSuchElementException("Order does not exist"));
         Payment payment = new Payment();
@@ -29,10 +31,24 @@ public class PaymentService {
         payment.setAmount(order.getTotalAmount());
         payment.setStatus("PENDING");
         order.addPayment(payment);
-        paymentRepository.save(payment);
+        Payment createdPayment = paymentRepository.save(payment);
         PaymentIntentCreateParams params =
-                PaymentIntentCreateParams.builder().setAmount(order.getTotalAmount().longValue()).setCurrency("pln").build();
+                PaymentIntentCreateParams.builder()
+                        .setAmount((long) (order.getTotalAmount() * 100))
+                        .setCurrency("pln")
+                        .putMetadata("paymentId", String.valueOf(createdPayment.getPaymentId()))
+                        .build();
         PaymentIntent intent = client.v1().paymentIntents().create(params);
         return new PaymentTokenDTO(intent.getClientSecret());
+    }
+
+    @Transactional
+    public void changePaymentStatus(UUID paymentId, String status){
+        Payment payment = paymentRepository.findById(paymentId).orElseThrow(() -> new NoSuchElementException("Payment does not exist"));
+        if(!payment.getStatus().equals("PENDING")){
+            return;
+        }
+        payment.setStatus(status);
+        paymentRepository.save(payment);
     }
 }

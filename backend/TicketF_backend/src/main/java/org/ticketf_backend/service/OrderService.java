@@ -46,6 +46,9 @@ public class OrderService {
 
     public void changeOrderStatus(UUID orderId, String status){
         Order order = orderRepository.findById(orderId).orElseThrow(() -> new NoSuchElementException("Order does not exist"));
+        if (order.getStatus().equals("PAID")) {
+            return;
+        }
         if (!status.equals("CANCELED") && !status.equals("PAID")) {
             throw new IllegalArgumentException("Invalid order status");
         }
