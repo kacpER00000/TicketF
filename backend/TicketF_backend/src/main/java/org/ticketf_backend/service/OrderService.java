@@ -44,6 +44,7 @@ public class OrderService {
         return new OrderDTO(savedOrder.getOrderId());
     }
 
+    @Transactional
     public void changeOrderStatus(UUID orderId, String status){
         Order order = orderRepository.findById(orderId).orElseThrow(() -> new NoSuchElementException("Order does not exist"));
         if (order.getStatus().equals("PAID")) {

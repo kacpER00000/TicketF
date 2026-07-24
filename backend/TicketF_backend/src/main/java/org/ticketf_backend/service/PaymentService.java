@@ -24,7 +24,7 @@ public class PaymentService {
     private final StripeClient client;
 
     @Transactional
-    public PaymentTokenDTO createPaymentIntent(UUID orderId) throws StripeException {
+    public PaymentTokenDTO createPaymentIntent(UUID orderId, UUID userId) throws StripeException {
         Order order = orderRepository.findById(orderId).orElseThrow(() -> new NoSuchElementException("Order does not exist"));
         Payment payment = new Payment();
         payment.setOrder(order);
@@ -37,6 +37,8 @@ public class PaymentService {
                         .setAmount((long) (order.getTotalAmount() * 100))
                         .setCurrency("pln")
                         .putMetadata("paymentId", String.valueOf(createdPayment.getPaymentId()))
+                        .putMetadata("orderId", String.valueOf(orderId))
+                        .putMetadata("userId", String.valueOf(userId))
                         .build();
         PaymentIntent intent = client.v1().paymentIntents().create(params);
         return new PaymentTokenDTO(intent.getClientSecret());
