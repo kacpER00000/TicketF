@@ -1,0 +1,63 @@
+package org.ticketf_backend.config;
+
+import com.cloudinary.utils.ObjectUtils;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
+import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
+import org.springframework.stereotype.Component;
+import org.ticketf_backend.details.CustomUserDetails;
+import org.ticketf_backend.model.User;
+import org.ticketf_backend.service.JwtService;
+import org.ticketf_backend.service.UserService;
+
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.UUID;
+
+@Component
+@RequiredArgsConstructor
+public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
+    private final UserService userService;
+    private final JwtService jwtService;
+
+    @Override
+    public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication) throws IOException, ServletException {
+        try {
+            OAuth2AuthenticationToken token = (OAuth2AuthenticationToken) authentication;
+            DefaultOAuth2User oAuth2User = (DefaultOAuth2User) token.getPrincipal();
+            String email = oAuth2User.getAttribute("email");
+            if (email == null || email.isBlank()) {
+                throw new BadCredentialsException("Email not provided");
+            }
+            User user = userService.getUserByEmail(email);
+            if (user == null) {
+                user = new User();
+                user.setEmail(email);
+                user.setFirstName(oAuth2User.getAttribute("given_name"));
+                user.setLastName(oAuth2User.getAttribute("family_name"));
+                user.setPassword(UUID.randomUUID().toString());
+                user = userService.saveUser(user);
+            }
+            CustomUserDetails userDetails = new CustomUserDetails(user);
+            Map<String,Object> extraClaims = ObjectUtils.asMap(
+                    "userId", user.getUserId()
+            );
+            String jwt = jwtService.generateToken(extraClaims, userDetails);
+            String redirectUrl = "http://localhost:3000/oauth2/redirect?token=" + jwt;
+            response.sendRedirect(redirectUrl);
+        } catch (Exception e) {
+            String errorMsg = URLEncoder.encode("Failed to create user: " + e.getMessage(), StandardCharsets.UTF_8);
+            response.sendRedirect("http://localhost:3000"  + "?message=" + errorMsg);
+        }
+    }
+}

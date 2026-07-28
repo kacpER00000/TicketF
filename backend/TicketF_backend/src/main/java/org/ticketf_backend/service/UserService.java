@@ -17,6 +17,7 @@ import java.util.UUID;
 public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+
     public void registerUser(UserRequest registerRequest) {
         if(userRepository.existsByEmail(registerRequest.getEmail())) {
             throw new IllegalArgumentException("Email already exists");
@@ -24,6 +25,16 @@ public class UserService {
         User user = new User(registerRequest.getEmail(), passwordEncoder.encode(registerRequest.getPassword()), registerRequest.getFirstName(), registerRequest.getLastName());
         userRepository.save(user);
     }
+
+    public User saveUser(User user) {
+        return userRepository.save(user);
+    }
+
+    public User getUserByEmail(String email){
+        return userRepository.findByEmail(email).orElse(null);
+    }
+
+
     @Transactional
     public UserDTO updateUser(UserRequest updateRequest, UUID loggedUserId) {
         User userToUpdate = getUserEntity(loggedUserId);
