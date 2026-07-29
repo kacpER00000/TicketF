@@ -49,7 +49,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
                 user.setFirstName(oAuth2User.getAttribute("given_name"));
                 user.setLastName(oAuth2User.getAttribute("family_name"));
                 user.setPassword(UUID.randomUUID().toString());
-                Role userRole = roleRepository.findByName("user")
+                Role userRole = roleRepository.findByName("ROLE_USER")
                         .orElseThrow(() -> new IllegalStateException("Critical Error: Role 'user' not found in database dictionary."));
                 user.addRole(userRole);
                 user = userService.saveUser(user);

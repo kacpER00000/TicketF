@@ -29,12 +29,12 @@ public class UserService {
             throw new IllegalArgumentException("Invalid role");
         }
         User user = new User(registerRequest.getEmail(), passwordEncoder.encode(registerRequest.getPassword()), registerRequest.getFirstName(), registerRequest.getLastName());
-        Role userRole = roleRepository.findByName("user")
+        Role userRole = roleRepository.findByName("ROLE_USER")
                 .orElseThrow(() -> new IllegalStateException("Critical Error: Role 'user' not found in database dictionary."));
         user.addRole(userRole);
 
         if(registerRequest.getRole().equals("organizer")) {
-            Role organizerRole = roleRepository.findByName("organizer")
+            Role organizerRole = roleRepository.findByName("ROLE_ORGANIZER")
                     .orElseThrow(() -> new IllegalStateException("Critical Error: Role 'organizer' not found in database dictionary."));
             user.addRole(organizerRole);
         }
