@@ -14,7 +14,9 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 import org.ticketf_backend.details.CustomUserDetails;
+import org.ticketf_backend.model.Role;
 import org.ticketf_backend.model.User;
+import org.ticketf_backend.repository.RoleRepository;
 import org.ticketf_backend.service.JwtService;
 import org.ticketf_backend.service.UserService;
 
@@ -29,6 +31,7 @@ import java.util.UUID;
 public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
     private final UserService userService;
     private final JwtService jwtService;
+    private final RoleRepository roleRepository;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication) throws IOException, ServletException {
@@ -46,6 +49,9 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
                 user.setFirstName(oAuth2User.getAttribute("given_name"));
                 user.setLastName(oAuth2User.getAttribute("family_name"));
                 user.setPassword(UUID.randomUUID().toString());
+                Role userRole = roleRepository.findByName("user")
+                        .orElseThrow(() -> new IllegalStateException("Critical Error: Role 'user' not found in database dictionary."));
+                user.addRole(userRole);
                 user = userService.saveUser(user);
             }
             CustomUserDetails userDetails = new CustomUserDetails(user);

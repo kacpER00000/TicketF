@@ -5,7 +5,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.ticketf_backend.dto.UserDTO;
+import org.ticketf_backend.model.Role;
 import org.ticketf_backend.model.User;
+import org.ticketf_backend.repository.RoleRepository;
 import org.ticketf_backend.repository.UserRepository;
 import org.ticketf_backend.request.UserRequest;
 
@@ -16,13 +18,26 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class UserService {
     private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
 
     public void registerUser(UserRequest registerRequest) {
         if(userRepository.existsByEmail(registerRequest.getEmail())) {
             throw new IllegalArgumentException("Email already exists");
         }
+        if(!registerRequest.getRole().equals("organizer") && !registerRequest.getRole().equals("user")) {
+            throw new IllegalArgumentException("Invalid role");
+        }
         User user = new User(registerRequest.getEmail(), passwordEncoder.encode(registerRequest.getPassword()), registerRequest.getFirstName(), registerRequest.getLastName());
+        Role userRole = roleRepository.findByName("user")
+                .orElseThrow(() -> new IllegalStateException("Critical Error: Role 'user' not found in database dictionary."));
+        user.addRole(userRole);
+
+        if(registerRequest.getRole().equals("organizer")) {
+            Role organizerRole = roleRepository.findByName("organizer")
+                    .orElseThrow(() -> new IllegalStateException("Critical Error: Role 'organizer' not found in database dictionary."));
+            user.addRole(organizerRole);
+        }
         userRepository.save(user);
     }
 
