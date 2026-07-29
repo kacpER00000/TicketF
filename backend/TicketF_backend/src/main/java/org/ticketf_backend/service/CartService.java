@@ -2,14 +2,13 @@ package org.ticketf_backend.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.types.Expiration;
 import org.springframework.stereotype.Service;
 import org.ticketf_backend.dto.CartDTO;
 import org.ticketf_backend.dto.SeatDTO;
-import org.ticketf_backend.model.CartRedisModel;
+import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.model.EventSeat;
 import org.ticketf_backend.model.Seat;
-import org.ticketf_backend.model.SeatRedisModel;
+import org.ticketf_backend.redis.SeatRedisModel;
 import org.ticketf_backend.repository.EventSeatRepository;
 
 import java.time.Duration;

@@ -3,8 +3,8 @@ package org.ticketf_backend.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.ticketf_backend.model.CartRedisModel;
-import org.ticketf_backend.model.SeatRedisModel;
+import org.ticketf_backend.redis.CartRedisModel;
+import org.ticketf_backend.redis.SeatRedisModel;
 import org.ticketf_backend.model.Ticket;
 
 import java.util.ArrayList;

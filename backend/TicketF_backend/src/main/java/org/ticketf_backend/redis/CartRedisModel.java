@@ -1,4 +1,4 @@
-package org.ticketf_backend.model;
+package org.ticketf_backend.redis;
 
 import lombok.*;
 
