@@ -28,5 +28,6 @@ services:
     image: 'redis:latest'
     container_name: ticketf_redis
     restart: unless-stopped
+    command: redis-server --notify-keyspace-events Ex
     ports:
       - '6379:6379'

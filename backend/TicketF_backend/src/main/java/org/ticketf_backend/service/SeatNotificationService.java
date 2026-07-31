@@ -1,0 +1,30 @@
+package org.ticketf_backend.service;
+
+import org.springframework.context.event.EventListener;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.stereotype.Service;
+import lombok.RequiredArgsConstructor;
+import org.ticketf_backend.dto.SeatStatusDTO;
+import org.ticketf_backend.event.SeatLockedEvent;
+import org.ticketf_backend.event.SeatUnlockedEvent;
+
+@Service
+@RequiredArgsConstructor
+public class SeatNotificationService {
+
+    private final SimpMessagingTemplate messagingTemplate;
+
+    @EventListener(SeatLockedEvent.class)
+    public void handleSeatLocked(SeatLockedEvent event) {
+        String destination = "/topic/event/" + event.getEventId();
+        SeatStatusDTO payload = new SeatStatusDTO(event.getSeatId(), "RESERVED");
+        messagingTemplate.convertAndSend(destination, payload);
+    }
+
+    @EventListener(SeatUnlockedEvent.class)
+    public void handleSeatUnlocked(SeatUnlockedEvent event){
+        String destination = "/topic/event/" + event.getEventId();
+        SeatStatusDTO payload = new SeatStatusDTO(event.getSeatId(), "FREE");
+        messagingTemplate.convertAndSend(destination, payload);
+    }
+}

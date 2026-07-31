@@ -1,10 +1,12 @@
 package org.ticketf_backend.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.ticketf_backend.dto.CartDTO;
 import org.ticketf_backend.dto.SeatDTO;
+import org.ticketf_backend.event.SeatLockedEvent;
 import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.model.EventSeat;
 import org.ticketf_backend.model.Seat;
@@ -22,6 +24,7 @@ import java.util.UUID;
 public class CartService {
     private final RedisTemplate<String, Object> redisTemplate;
     private final EventSeatRepository eventSeatRepository;
+    private final ApplicationEventPublisher publisher;
 
     public CartDTO getCart(UUID loggedUserId) {
         String cartKey = "cart:" + loggedUserId;
@@ -46,17 +49,26 @@ public class CartService {
                 throw new IllegalStateException("Seat is already reserved");
             }
             Seat s = eventSeat.getSeat();
-            String lockKey = "lock:event:" + eventSeat.getEvent().getEventId() + ":seat:" + s.getSeatId();
+            Long eventId = eventSeat.getEvent().getEventId();
+            Long seatId = s.getSeatId();
+            String lockKey = "lock:event:" + eventId + ":seat:" + seatId;
             if (Boolean.TRUE.equals(redisTemplate.hasKey(lockKey))) {
                 throw new IllegalStateException("Seat is unavailable");
             }
+        }
+        for(EventSeat eventSeat : seats){
+            Seat s = eventSeat.getSeat();
+            Long eventId = eventSeat.getEvent().getEventId();
+            Long seatId = s.getSeatId();
+            String lockKey = "lock:event:" + eventId + ":seat:" + seatId;
             SeatRedisModel seatRedisModel = new SeatRedisModel(
-                    eventSeat.getId(), s.getSeatId(), eventSeat.getEvent().getEventId(),eventSeat.getEvent().getName(),
+                    eventSeat.getId(), seatId, eventId, eventSeat.getEvent().getName(),
                     s.getLocation().getName(), s.getSector(), s.getRowNumber(), s.getSeatNumber(), eventSeat.getPrice()
             );
             newSeatModels.add(seatRedisModel);
             newItemsAmount += eventSeat.getPrice();
             redisTemplate.opsForValue().set(lockKey, true, Duration.ofSeconds(300));
+            publisher.publishEvent(new SeatLockedEvent(eventId,seatId));
         }
         String cartKey = "cart:" + loggedUserId;
         CartRedisModel cart;
