@@ -18,7 +18,7 @@ public class EventSeatService {
     private final RedisTemplate<String, Object> redisTemplate;
 
     public List<EventSeatDTO> getSeatsByEventId(Long eventId){
-        List<EventSeat> eventSeats = eventSeatRepository.getEventSeatsByEvent_id(eventId);
+        List<EventSeat> eventSeats = eventSeatRepository.findByEvent_EventId(eventId);
         for(EventSeat eventSeat : eventSeats){
             String lockKey = "lock:event:" + eventId + ":seat:" + eventSeat.getSeat().getSeatId();
             if(redisTemplate.hasKey(lockKey)){
