@@ -16,14 +16,14 @@ public class SeatNotificationService {
 
     @EventListener(SeatLockedEvent.class)
     public void handleSeatLocked(SeatLockedEvent event) {
-        String destination = "/topic/event/" + event.getEventId();
+        String destination = "/topic/event." + event.getEventId();
         SeatStatusDTO payload = new SeatStatusDTO(event.getSeatId(), "RESERVED");
         messagingTemplate.convertAndSend(destination, payload);
     }
 
     @EventListener(SeatUnlockedEvent.class)
     public void handleSeatUnlocked(SeatUnlockedEvent event){
-        String destination = "/topic/event/" + event.getEventId();
+        String destination = "/topic/event." + event.getEventId();
         SeatStatusDTO payload = new SeatStatusDTO(event.getSeatId(), "FREE");
         messagingTemplate.convertAndSend(destination, payload);
     }

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.ticketf_backend.dto.CartDTO;
 import org.ticketf_backend.dto.SeatDTO;
 import org.ticketf_backend.event.SeatLockedEvent;
+import org.ticketf_backend.event.SeatUnlockedEvent;
 import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.model.EventSeat;
 import org.ticketf_backend.model.Seat;
@@ -93,11 +94,13 @@ public class CartService {
                 .filter(seat -> seat.getEventSeatId().equals(eventSeatId))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("This seat is not in cart"));
-        String lockKey = "lock:event:" + seatToRemove.getEventId() + ":seat:" + seatToRemove.getSeatId();
+        Long eventId = seatToRemove.getEventId();
+        Long seatId = seatToRemove.getSeatId();
+        String lockKey = "lock:event:" + eventId + ":seat:" + seatId;
         redisTemplate.delete(lockKey);
         cart.getReservedSeats().remove(seatToRemove);
         cart.setTemporaryTotalAmount(cart.getTemporaryTotalAmount() - seatToRemove.getPrice());
-
+        publisher.publishEvent(new SeatUnlockedEvent(eventId,seatId));
         if (cart.getReservedSeats().isEmpty()) {
             redisTemplate.delete(cartKey);
         } else {
