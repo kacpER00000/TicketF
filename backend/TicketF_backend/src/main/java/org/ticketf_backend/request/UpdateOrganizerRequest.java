@@ -12,7 +12,7 @@ public class UpdateOrganizerRequest {
     private Long organizerId;
     private String newShortName;
     private String newFullName;
-    private boolean imageChanged;
+    private Boolean imageChanged;
     private String imgId;
     private String imgUrl;
 }

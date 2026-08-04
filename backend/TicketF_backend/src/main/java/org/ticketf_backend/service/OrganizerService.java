@@ -19,6 +19,10 @@ public class OrganizerService {
         return organizerRepository.findAll().stream().map(this::mapToDTO).toList();
     }
 
+    public OrganizerDTO getOrganizerById(Long organizerId){
+        return this.organizerRepository.findById(organizerId).map(this::mapToDTO).orElseThrow(() -> new NoSuchElementException("Organizer with this ID doesn't exists"));
+    }
+
     @Transactional
     public OrganizerDTO addOrganizer(AddOrganizerRequest organizerRequest){
         if(organizerRepository.existsByShortNameOrFullNameIgnoreCase(organizerRequest.getShortName(), organizerRequest.getFullName())){
@@ -38,7 +42,7 @@ public class OrganizerService {
         if(organizerRequest.getNewFullName() != null){
             organizer.setFullName(organizerRequest.getNewFullName());
         }
-        if(organizerRequest.isImageChanged()){
+        if(Boolean.TRUE.equals(organizerRequest.getImageChanged())){
             organizer.setImgId(organizerRequest.getImgId());
             organizer.setImgUrl(organizerRequest.getImgUrl());
         }
