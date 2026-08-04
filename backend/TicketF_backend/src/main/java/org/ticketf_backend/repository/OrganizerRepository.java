@@ -6,4 +6,5 @@ import org.ticketf_backend.model.Organizer;
 
 @Repository
 public interface OrganizerRepository extends JpaRepository<Organizer, Long> {
+    boolean existsByShortNameOrFullNameIgnoreCase(String shortName, String fullName);
 }
