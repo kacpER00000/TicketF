@@ -25,7 +25,7 @@ public class UserService {
         if(userRepository.existsByEmail(registerRequest.getEmail())) {
             throw new IllegalArgumentException("Email already exists");
         }
-        if(!registerRequest.getRole().equals("organizer") && !registerRequest.getRole().equals("user") && !registerRequest.getRole().equals("admin")) {
+        if(!registerRequest.getRole().equals("organizer") && !registerRequest.getRole().equals("user")) {
             throw new IllegalArgumentException("Invalid role");
         }
         User user = new User(registerRequest.getEmail(), passwordEncoder.encode(registerRequest.getPassword()), registerRequest.getFirstName(), registerRequest.getLastName());
@@ -37,11 +37,6 @@ public class UserService {
             Role organizerRole = roleRepository.findByName("ROLE_ORGANIZER")
                     .orElseThrow(() -> new IllegalStateException("Critical Error: Role 'organizer' not found in database dictionary."));
             user.addRole(organizerRole);
-        }
-        if(registerRequest.getRole().equals("admin")) {
-            Role adminRole = roleRepository.findByName("ROLE_ADMIN")
-                    .orElseThrow(() -> new IllegalStateException("Critical Error: Role 'admin' not found in database dictionary."));
-            user.addRole(adminRole);
         }
         userRepository.save(user);
     }
