@@ -17,10 +17,10 @@ public class Location {
     @Getter
     private Long locationId;
 
-    @Column(name="city_code")
+    @Column(name="street")
     @Setter
     @Getter
-    private String cityCode;
+    private String street;
 
     @Column(name="name")
     @Setter
@@ -37,6 +37,12 @@ public class Location {
     @Getter
     private List<Seat> seats;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name="city_id")
+    @Getter
+    @Setter
+    private City city;
+
     @Column(name="img_url")
     @Getter
     @Setter
@@ -46,10 +52,12 @@ public class Location {
     @Setter
     private String imgId;
 
-    Location(Long locationId, String cityCode, String name) {
-        this.locationId = locationId;
-        this.cityCode = cityCode;
+    public Location(City city, String street, String name, String imgUrl, String imgId){
+        this.city = city;
+        this.street = street;
         this.name = name;
+        this.imgUrl = imgUrl;
+        this.imgId = imgId;
     }
 
     public void addEvent(Event event) {
