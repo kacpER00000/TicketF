@@ -3,12 +3,16 @@ package org.ticketf_backend.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+import org.ticketf_backend.status.EventStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
 @Table(name="Event", schema = "ticketf")
+@SQLDelete(sql = "UPDATE ticketf.event SET status = 'CANCELLED' WHERE event_id = ?")
 @NoArgsConstructor
 public class Event {
     @Id
@@ -71,13 +75,21 @@ public class Event {
     @Setter
     private String imgId;
 
-    Event(String name, LocalDateTime startDate, LocalDateTime endDate, Location location, Organizer organizer, String description) {
+    @Column(name="status")
+    @Enumerated(EnumType.STRING)
+    @Getter
+    @Setter
+    private EventStatus eventStatus = EventStatus.DRAFT;
+
+    public Event(String name, LocalDateTime startDate, LocalDateTime endDate, Location location, Organizer organizer, String description, String imgUrl, String imgId) {
         this.name = name;
         this.startDate = startDate;
         this.endDate = endDate;
         this.location = location;
         this.organizer = organizer;
         this.description = description;
+        this.imgUrl = imgUrl;
+        this.imgId = imgId;
     }
 
     public void addEventArtist(EventArtist eventArtist) {
