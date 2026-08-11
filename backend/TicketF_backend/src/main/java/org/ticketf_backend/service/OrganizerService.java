@@ -24,16 +24,6 @@ public class OrganizerService {
     }
 
     @Transactional
-    public OrganizerDTO addOrganizer(AddOrganizerRequest organizerRequest){
-        if(organizerRepository.existsByShortNameOrFullNameIgnoreCase(organizerRequest.getShortName(), organizerRequest.getFullName())){
-            throw new IllegalArgumentException("Organizer with this name already exists.");
-        }
-        Organizer organizer = new Organizer(organizerRequest.getShortName(), organizerRequest.getFullName(), organizerRequest.getImgUrl(), organizerRequest.getImgId());
-        Organizer savedOrganizer = organizerRepository.save(organizer);
-        return mapToDTO(savedOrganizer);
-    }
-
-    @Transactional
     public OrganizerDTO updateOrganizer(UpdateOrganizerRequest organizerRequest){
         Organizer organizer = organizerRepository.findById(organizerRequest.getOrganizerId()).orElseThrow(() -> new NoSuchElementException("Organizer with this id don't exist"));
         if(organizerRequest.getNewShortName() != null){

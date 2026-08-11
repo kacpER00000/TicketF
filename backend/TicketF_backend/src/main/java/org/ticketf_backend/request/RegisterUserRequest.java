@@ -7,7 +7,7 @@ import lombok.Data;
 
 @Data
 @AllArgsConstructor
-public class UserRequest {
+public class RegisterUserRequest {
     @NotBlank
     @Email
     private String email;
@@ -17,6 +17,4 @@ public class UserRequest {
     private String firstName;
     @NotBlank
     private String lastName;
-    @NotBlank
-    private String role;
 }

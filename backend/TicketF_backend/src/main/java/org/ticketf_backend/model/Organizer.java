@@ -41,6 +41,12 @@ public class Organizer {
     @Setter
     private String imgId;
 
+    @OneToOne
+    @JoinColumn(name = "user_id", referencedColumnName = "user_id", unique = true)
+    @Getter
+    @Setter
+    private User user;
+
     public Organizer(String shortName, String fullName, String imgUrl, String imgId) {
         this.shortName = shortName;
         this.fullName = fullName;

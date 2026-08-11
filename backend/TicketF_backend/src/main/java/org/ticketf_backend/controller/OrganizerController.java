@@ -30,14 +30,8 @@ public class OrganizerController {
         return ResponseEntity.ok(organizerService.getOrganizerById(organizerID));
     }
 
-    @PostMapping
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    public ResponseEntity<OrganizerDTO> addOrganizer(@RequestBody @Valid AddOrganizerRequest organizerRequest){
-        return ResponseEntity.ok(organizerService.addOrganizer(organizerRequest));
-    }
-
     @PatchMapping
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @PreAuthorize("hasAuthority('ROLE_ORGANIZER')")
     public ResponseEntity<OrganizerDTO> updateOrganizer(@RequestBody @Valid UpdateOrganizerRequest organizerRequest){
         if(Boolean.TRUE.equals(organizerRequest.getImageChanged())){
             OrganizerDTO organizer = organizerService.getOrganizerById(organizerRequest.getOrganizerId());

@@ -49,6 +49,11 @@ public class User {
     @JsonIgnore
     private Set<Role> roles = new HashSet<>();
 
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
+    @Getter
+    @Setter
+    private Organizer organizerProfile;
+
     public void addRole(Role role) {
         this.roles.add(role);
     }

@@ -7,7 +7,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.ticketf_backend.details.CustomUserDetails;
 import org.ticketf_backend.dto.UserDTO;
-import org.ticketf_backend.request.UserRequest;
+import org.ticketf_backend.request.RegisterUserRequest;
 import org.ticketf_backend.service.UserService;
 
 @RestController
@@ -24,7 +24,7 @@ public class UserController {
     }
 
     @PutMapping
-    public ResponseEntity<UserDTO> updateUserInfo(Authentication authentication, @RequestBody UserRequest updateRequest) {
+    public ResponseEntity<UserDTO> updateUserInfo(Authentication authentication, @RequestBody RegisterUserRequest updateRequest) {
         CustomUserDetails loggedUser = (CustomUserDetails)authentication.getPrincipal();
         UserDTO updatedUser = userService.updateUser(updateRequest, loggedUser.getUserId());
         return ResponseEntity.ok(updatedUser);
