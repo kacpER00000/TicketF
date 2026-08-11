@@ -3,11 +3,15 @@ package org.ticketf_backend.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.util.List;
 
 @Entity
 @Table(name="Seat", schema = "ticketf")
+@SQLDelete(sql = "UPDATE seat SET is_active = false WHERE seat_id = ?")
+@SQLRestriction("is_active=true")
 @NoArgsConstructor
 public class Seat {
     @Id
@@ -43,6 +47,11 @@ public class Seat {
     @JsonIgnore
     @Getter
     private List<EventSeat> eventSeats;
+
+    @Column(name="is_active")
+    @Setter
+    @Getter
+    private boolean isActive=true;
 
     Seat(Location location, String sector, Integer rowNumber, Integer seatNumber) {
         this.location = location;
