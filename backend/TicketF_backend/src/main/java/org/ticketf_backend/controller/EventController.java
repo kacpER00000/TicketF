@@ -75,4 +75,18 @@ public class EventController {
         eventService.cancelEvent(eventId, loggedUser.getUserId());
         return ResponseEntity.noContent().build();
     }
+
+    @PostMapping("/{eventId}/artists/{artistId}")
+    @PreAuthorize("hasAuthority('ROLE_ORGANIZER')")
+    public ResponseEntity<EventDTO> addArtistToEvent(@PathVariable Long eventId, @PathVariable Long artistId,Authentication authentication){
+        CustomUserDetails loggedUser = (CustomUserDetails) authentication.getPrincipal();
+        return ResponseEntity.ok(eventService.addArtistToEvent(eventId,artistId,loggedUser.getUserId()));
+    }
+
+    @DeleteMapping("/{eventId}/artists/{artistId}")
+    @PreAuthorize("hasAuthority('ROLE_ORGANIZER')")
+    public ResponseEntity<EventDTO> removeArtistFromEvent(@PathVariable Long eventId, @PathVariable Long artistId,Authentication authentication){
+        CustomUserDetails loggedUser = (CustomUserDetails) authentication.getPrincipal();
+        return ResponseEntity.ok(eventService.deleteArtistFromEvent(eventId,artistId,loggedUser.getUserId()));
+    }
 }

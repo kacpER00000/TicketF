@@ -6,15 +6,16 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import org.ticketf_backend.model.Event;
-import org.ticketf_backend.model.Location;
 import org.ticketf_backend.status.EventStatus;
-
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface EventRepository extends JpaRepository<Event, Long> {
+
+    @EntityGraph(attributePaths = {"eventArtists.artist", "organizer.user", "location.city"})
+    Optional<Event> findById(Long eventId);
+
     @EntityGraph(attributePaths = {"location.city","organizer.user"})
     Page<Event> findAllByEventStatusAndStartDateGreaterThanEqualOrderByStartDateAsc(EventStatus eventStatus, LocalDateTime startDate, Pageable pageable);
 
