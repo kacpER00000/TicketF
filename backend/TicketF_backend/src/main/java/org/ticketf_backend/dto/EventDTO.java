@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import org.ticketf_backend.status.EventStatus;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @AllArgsConstructor
@@ -21,4 +22,5 @@ public class EventDTO {
     private OrganizerSummaryDTO organizerSummary;
     private EventStatus eventStatus;
     private String description;
+    private List<ArtistSummaryDTO> artists;
 }

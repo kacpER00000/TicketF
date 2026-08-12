@@ -30,4 +30,9 @@ public class EventArtist {
     @Setter
     @Getter
     private Artist artist;
+
+    public EventArtist(Event event, Artist artist) {
+        this.event = event;
+        this.artist = artist;
+    }
 }
