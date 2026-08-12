@@ -4,8 +4,12 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.ticketf_backend.dto.ArtistDTO;
-import org.ticketf_backend.model.Artist;
+import org.ticketf_backend.dto.CityDTO;
+import org.ticketf_backend.dto.EventSummaryDTO;
+import org.ticketf_backend.dto.LocationSummaryDTO;
+import org.ticketf_backend.model.*;
 import org.ticketf_backend.repository.ArtistRepository;
+import org.ticketf_backend.repository.EventArtistRepository;
 import org.ticketf_backend.request.AddArtistRequest;
 import org.ticketf_backend.request.UpdateArtistRequest;
 
@@ -17,13 +21,9 @@ import java.util.NoSuchElementException;
 public class ArtistService {
     private final ArtistRepository artistRepository;
 
-    public List<ArtistDTO> getAllArtists() {
-        return artistRepository.findAll().stream().map(this::mapToDTO).toList();
-    }
-
     public ArtistDTO getArtistById(Long artistId) {
         return artistRepository.findById(artistId)
-                .map(this::mapToDTO)
+                .map(this::mapArtistToDTO)
                 .orElseThrow(() -> new NoSuchElementException("Artist with this ID doesn't exist"));
     }
 
@@ -43,7 +43,7 @@ public class ArtistService {
         artist.setImgUrl(artistRequest.getImgUrl());
 
         Artist savedArtist = artistRepository.save(artist);
-        return mapToDTO(savedArtist);
+        return mapArtistToDTO(savedArtist);
     }
 
     @Transactional
@@ -76,10 +76,10 @@ public class ArtistService {
             artist.setImgUrl(artistRequest.getImgUrl());
         }
 
-        return mapToDTO(artist);
+        return mapArtistToDTO(artist);
     }
 
-    private ArtistDTO mapToDTO(Artist artist) {
+    private ArtistDTO mapArtistToDTO(Artist artist) {
         return new ArtistDTO(
                 artist.getArtistId(),
                 artist.getFirstName(),
@@ -88,7 +88,37 @@ public class ArtistService {
                 artist.getBirthplace(),
                 artist.getDescription(),
                 artist.getImgId(),
-                artist.getImgUrl()
+                artist.getImgUrl(),
+                artist.getEventArtists().stream().map(this::mapEventToDTO).toList()
+
+        );
+    }
+
+    private EventSummaryDTO mapEventToDTO(EventArtist eventArtist) {
+        Event event =  eventArtist.getEvent();
+        Location location = event.getLocation();
+        City city = location.getCity();
+        return new EventSummaryDTO(
+                event.getEventId(),
+                event.getName(),
+                event.getStartDate(),
+                event.getEndDate(),
+                event.getImgId(),
+                event.getImgUrl(),
+                new LocationSummaryDTO(
+                        location.getLocationId(),
+                        location.getName(),
+                        location.getStreet(),
+                        new CityDTO(
+                                city.getCityId(),
+                                city.getCityCode(),
+                                city.getCityName()
+                        ),
+                        location.getImgId(),
+                        location.getImgUrl()
+                ),
+                event.getEventStatus(),
+                event.getDescription()
         );
     }
 }

@@ -14,16 +14,11 @@ import org.ticketf_backend.service.CloudinaryService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/artist")
+@RequestMapping("/api/artists")
 @RequiredArgsConstructor
 public class ArtistController {
     private final ArtistService artistService;
     private final CloudinaryService cloudinaryService;
-
-    @GetMapping
-    public ResponseEntity<List<ArtistDTO>> getAllArtists() {
-        return ResponseEntity.ok(artistService.getAllArtists());
-    }
 
     @GetMapping("/{artistId}")
     public ResponseEntity<ArtistDTO> getArtist(@PathVariable Long artistId) {
