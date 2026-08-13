@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -29,7 +30,7 @@ public class Payment {
     @Column(name="amount")
     @Setter
     @Getter
-    private Float amount;
+    private BigDecimal amount;
 
     @Column(name="status")
     @Setter
@@ -41,10 +42,4 @@ public class Payment {
     @Setter
     @Getter
     private LocalDateTime createdAt;
-
-    Payment(Order order, Float amount, String status) {
-        this.order = order;
-        this.amount = amount;
-        this.status = status;
-    }
 }

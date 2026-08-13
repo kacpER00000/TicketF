@@ -4,16 +4,17 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
-import org.ticketf_backend.dto.CartDTO;
-import org.ticketf_backend.dto.SeatDTO;
+import org.ticketf_backend.dto.*;
 import org.ticketf_backend.event.SeatLockedEvent;
 import org.ticketf_backend.event.SeatUnlockedEvent;
+import org.ticketf_backend.model.*;
 import org.ticketf_backend.redis.CartRedisModel;
-import org.ticketf_backend.model.EventSeat;
-import org.ticketf_backend.model.Seat;
-import org.ticketf_backend.redis.SeatRedisModel;
+import org.ticketf_backend.repository.EventRepository;
 import org.ticketf_backend.repository.EventSeatRepository;
+import org.ticketf_backend.repository.SeatRepository;
+import org.ticketf_backend.request.AddToCartRequest;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,93 +26,161 @@ import java.util.UUID;
 public class CartService {
     private final RedisTemplate<String, Object> redisTemplate;
     private final EventSeatRepository eventSeatRepository;
+    private final EventRepository eventRepository;
     private final ApplicationEventPublisher publisher;
 
     public CartDTO getCart(UUID loggedUserId) {
         String cartKey = "cart:" + loggedUserId;
         CartRedisModel cart = (CartRedisModel) redisTemplate.opsForValue().get(cartKey);
-        if(cart == null) {
+        if (cart == null) {
             throw new NoSuchElementException("Cart is empty");
         }
-        CartDTO cartDTO = new CartDTO();
-        cartDTO.setTotalAmount(cart.getTemporaryTotalAmount());
-        List<SeatDTO> seats = cart.getReservedSeats().stream().map( s -> new SeatDTO(s.getSector(),s.getRowNumber(),s.getSeatNumber(),s.getEventName(),s.getLocationName())).toList();
-        cartDTO.setSeats(seats);
-        return cartDTO;
+        return mapToDTO(cart);
     }
 
-    public void addSeats(List<Long> eventSeatIds, UUID loggedUserId) {
+    public void addSeats(AddToCartRequest addToCartRequest, UUID loggedUserId) {
+        Long eventId = addToCartRequest.getEventId();
+        List<Long> eventSeatIds = addToCartRequest.getEventSeatsIds();
         List<EventSeat> seats = eventSeatRepository.findAllById(eventSeatIds);
-        Float newItemsAmount = 0f;
-        List<SeatRedisModel> newSeatModels = new ArrayList<>();
+        BigDecimal newItemsAmount = BigDecimal.ZERO;
+        List<String> lockedKeys = new ArrayList<>();
 
-        for (EventSeat eventSeat : seats) {
-            if (eventSeat.getStatus().equals("SOLD") || eventSeat.getStatus().equals("RESERVED")) {
-                throw new IllegalStateException("Seat is already reserved");
+        try {
+            for (EventSeat eventSeat : seats) {
+                if ("SOLD".equals(eventSeat.getStatus()) || "RESERVED".equals(eventSeat.getStatus())) {
+                    throw new IllegalStateException("Seat is already reserved");
+                }
+
+                Seat s = eventSeat.getSeat();
+                Long seatId = s.getSeatId();
+                String lockKey = "lock:event:" + eventId + ":seat:" + seatId;
+
+                Boolean acquired = redisTemplate.opsForValue().setIfAbsent(lockKey, true, Duration.ofSeconds(300));
+
+                if (Boolean.FALSE.equals(acquired)) {
+                    throw new IllegalStateException("Seat " + seatId + " is unavailable");
+                }
+
+                lockedKeys.add(lockKey);
+                newItemsAmount = newItemsAmount.add(eventSeat.getPrice());
             }
-            Seat s = eventSeat.getSeat();
-            Long eventId = eventSeat.getEvent().getEventId();
-            Long seatId = s.getSeatId();
-            String lockKey = "lock:event:" + eventId + ":seat:" + seatId;
-            if (Boolean.TRUE.equals(redisTemplate.hasKey(lockKey))) {
-                throw new IllegalStateException("Seat is unavailable");
+
+            for (EventSeat eventSeat : seats) {
+                publisher.publishEvent(new SeatLockedEvent(eventId, eventSeat.getSeat().getSeatId()));
             }
+            String cartKey = "cart:" + loggedUserId;
+            CartRedisModel cart = (CartRedisModel) redisTemplate.opsForValue().get(cartKey);
+
+            if (cart != null) {
+                cart.getReservedSeats().addAll(eventSeatIds);
+                cart.setTemporaryTotalAmount(cart.getTemporaryTotalAmount().add(newItemsAmount));
+                updateTimer(eventId, cart.getReservedSeats());
+            } else {
+                cart = new CartRedisModel(eventId, new ArrayList<>(eventSeatIds), newItemsAmount);
+            }
+            redisTemplate.opsForValue().set(cartKey, cart, Duration.ofSeconds(300));
+
+        } catch (Exception e) {
+            if (!lockedKeys.isEmpty()) {
+                redisTemplate.delete(lockedKeys);
+            }
+            throw e;
         }
-        for(EventSeat eventSeat : seats){
-            Seat s = eventSeat.getSeat();
-            Long eventId = eventSeat.getEvent().getEventId();
-            Long seatId = s.getSeatId();
-            String lockKey = "lock:event:" + eventId + ":seat:" + seatId;
-            SeatRedisModel seatRedisModel = new SeatRedisModel(
-                    eventSeat.getId(), seatId, eventId, eventSeat.getEvent().getName(),
-                    s.getLocation().getName(), s.getSector(), s.getRowNumber(), s.getSeatNumber(), eventSeat.getPrice()
-            );
-            newSeatModels.add(seatRedisModel);
-            newItemsAmount += eventSeat.getPrice();
-            redisTemplate.opsForValue().set(lockKey, true, Duration.ofSeconds(300));
-            publisher.publishEvent(new SeatLockedEvent(eventId,seatId));
-        }
-        String cartKey = "cart:" + loggedUserId;
-        CartRedisModel cart;
-        if (Boolean.TRUE.equals(redisTemplate.hasKey(cartKey))) {
-            cart = (CartRedisModel) redisTemplate.opsForValue().get(cartKey);
-            cart.getReservedSeats().addAll(newSeatModels);
-            cart.setTemporaryTotalAmount(cart.getTemporaryTotalAmount() + newItemsAmount);
-            updateTimer(cart.getReservedSeats());
-        } else {
-            cart = new CartRedisModel(loggedUserId, newSeatModels, newItemsAmount);
-        }
-        redisTemplate.opsForValue().set(cartKey, cart, Duration.ofSeconds(300));
     }
 
-    public void removeSeat(Long eventSeatId, UUID loggedUserId) {
+    public void removeSeat(Long eventId, Long eventSeatId, UUID loggedUserId) {
         String cartKey = "cart:" + loggedUserId;
         CartRedisModel cart = (CartRedisModel) redisTemplate.opsForValue().get(cartKey);
         if (cart == null) {
             throw new IllegalArgumentException("Your cart is empty.");
         }
-        SeatRedisModel seatToRemove = cart.getReservedSeats().stream()
-                .filter(seat -> seat.getEventSeatId().equals(eventSeatId))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("This seat is not in cart"));
-        Long eventId = seatToRemove.getEventId();
-        Long seatId = seatToRemove.getSeatId();
+
+        EventSeat eventSeat = eventSeatRepository.findById(eventSeatId)
+                .orElseThrow(() -> new NoSuchElementException("Seat is not available in this event"));
+
+        Long seatId = eventSeat.getSeat().getSeatId();
         String lockKey = "lock:event:" + eventId + ":seat:" + seatId;
+
         redisTemplate.delete(lockKey);
-        cart.getReservedSeats().remove(seatToRemove);
-        cart.setTemporaryTotalAmount(cart.getTemporaryTotalAmount() - seatToRemove.getPrice());
-        publisher.publishEvent(new SeatUnlockedEvent(eventId,seatId));
+        cart.getReservedSeats().remove(Long.valueOf(eventSeatId));
+        cart.setTemporaryTotalAmount(cart.getTemporaryTotalAmount().subtract(eventSeat.getPrice()));
+
+        publisher.publishEvent(new SeatUnlockedEvent(eventId, seatId));
+
         if (cart.getReservedSeats().isEmpty()) {
             redisTemplate.delete(cartKey);
         } else {
-            updateTimer(cart.getReservedSeats());
+            updateTimer(eventId, cart.getReservedSeats());
             redisTemplate.opsForValue().set(cartKey, cart, Duration.ofSeconds(300));
         }
     }
 
-    private void updateTimer(List<SeatRedisModel> seatRedisModels) {
-        for (SeatRedisModel seat : seatRedisModels) {
-            String oldLockKey = "lock:event:" + seat.getEventId() + ":seat:" + seat.getSeatId();
+    private CartDTO mapToDTO(CartRedisModel cart) {
+        Event event = eventRepository.findById(cart.getEventId())
+                .orElseThrow(() -> new NoSuchElementException("Event with this ID does not exist"));
+
+        CartDTO cartDTO = new CartDTO();
+        cartDTO.setEvent(mapEventToDTO(event));
+
+        List<SeatSummaryDTO> seats = new ArrayList<>();
+        BigDecimal totalPrice = BigDecimal.ZERO;
+
+        List<EventSeat> eventSeats = eventSeatRepository.findAllById(cart.getReservedSeats());
+
+        for (EventSeat eventSeat : eventSeats) {
+            BigDecimal price = eventSeat.getPrice();
+            totalPrice = totalPrice.add(price);
+            Seat seat = eventSeat.getSeat();
+            seats.add(
+                    new SeatSummaryDTO(
+                            seat.getSeatId(),
+                            seat.getSector(),
+                            seat.getRowNumber(),
+                            seat.getSeatNumber(),
+                            price
+                    )
+            );
+        }
+
+        cartDTO.setSeats(seats);
+        cartDTO.setTotalAmount(totalPrice);
+        return cartDTO;
+    }
+
+    private EventSummaryDTO mapEventToDTO(Event event) {
+        return new EventSummaryDTO(
+                event.getEventId(),
+                event.getName(),
+                event.getStartDate(),
+                event.getEndDate(),
+                event.getImgId(),
+                event.getImgUrl(),
+                mapLocationToSummaryDTO(event.getLocation()),
+                event.getEventStatus(),
+                event.getDescription()
+        );
+    }
+
+    private LocationSummaryDTO mapLocationToSummaryDTO(Location location) {
+        City city = location.getCity();
+        return new LocationSummaryDTO(
+                location.getLocationId(),
+                location.getName(),
+                location.getStreet(),
+                new CityDTO(
+                        city.getCityId(),
+                        city.getCityCode(),
+                        city.getCityName()
+                ),
+                location.getImgId(),
+                location.getImgUrl()
+        );
+    }
+
+    private void updateTimer(Long eventId, List<Long> seats) {
+        List<EventSeat> eventSeats = eventSeatRepository.findAllById(seats);
+        for (EventSeat eventSeat : eventSeats) {
+            String oldLockKey = "lock:event:" + eventId + ":seat:" + eventSeat.getSeat().getSeatId();
             redisTemplate.expire(oldLockKey, Duration.ofSeconds(300));
         }
     }

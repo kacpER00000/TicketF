@@ -13,6 +13,7 @@ import org.ticketf_backend.model.Payment;
 import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.repository.PaymentRepository;
 
+import java.math.BigDecimal;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
@@ -34,7 +35,11 @@ public class PaymentService {
         Payment createdPayment = paymentRepository.save(payment);
         PaymentIntentCreateParams params =
                 PaymentIntentCreateParams.builder()
-                        .setAmount((long) (order.getTotalAmount() * 100))
+                        .setAmount(
+                                order.getTotalAmount()
+                                        .multiply(BigDecimal.valueOf(100))
+                                        .longValueExact()
+                        )
                         .setCurrency("pln")
                         .putMetadata("paymentId", String.valueOf(createdPayment.getPaymentId()))
                         .putMetadata("orderId", String.valueOf(orderId))

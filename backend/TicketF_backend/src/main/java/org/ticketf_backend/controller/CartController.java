@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.*;
 import org.ticketf_backend.details.CustomUserDetails;
 import org.ticketf_backend.dto.CartDTO;
 import org.ticketf_backend.request.AddToCartRequest;
-import org.ticketf_backend.request.DeleteFromCardRequest;
 import org.ticketf_backend.service.CartService;
 
 @Controller
@@ -27,14 +26,14 @@ public class CartController {
     @PostMapping
     public ResponseEntity<Void> addToCart(@RequestBody AddToCartRequest addToCartRequest, Authentication authentication) {
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
-        cartService.addSeats(addToCartRequest.getEventSeatsIds(), userDetails.getUserId());
+        cartService.addSeats(addToCartRequest, userDetails.getUserId());
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @DeleteMapping
-    public ResponseEntity<Void> deleteFromCart(@RequestBody DeleteFromCardRequest deleteFromCardRequest, Authentication authentication) {
+    public ResponseEntity<Void> deleteFromCart(@RequestParam("eventId") Long eventId, @RequestParam("eventSeatId") Long eventSeatId, Authentication authentication) {
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
-        cartService.removeSeat(deleteFromCardRequest.getEventSeatId(), userDetails.getUserId());
+        cartService.removeSeat(eventId,eventSeatId, userDetails.getUserId());
         return ResponseEntity.noContent().build();
     }
 }

@@ -6,13 +6,15 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.ticketf_backend.config.RabbitMQConfig;
 import org.ticketf_backend.dto.UserDTO;
+import org.ticketf_backend.model.EventSeat;
 import org.ticketf_backend.redis.CartRedisModel;
-import org.ticketf_backend.redis.SeatRedisModel;
 import org.ticketf_backend.model.Ticket;
 import org.ticketf_backend.rabbitmq.message.PaymentMessage;
+import org.ticketf_backend.repository.EventSeatRepository;
 import org.ticketf_backend.service.*;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -21,6 +23,7 @@ public class TicketGenerationWorker {
     private final PaymentProcessingFacade paymentProcessingFacade;
     private final EmailService emailService;
     private final UserService userService;
+    private final EventSeatRepository eventSeatRepository;
     private final RedisTemplate<String, Object> redisTemplate;
     
     @RabbitListener(queues = RabbitMQConfig.PAYMENT_QUEUE)
@@ -35,19 +38,20 @@ public class TicketGenerationWorker {
         try{
             String cartKey = "cart:"+message.getUserId();
             CartRedisModel cart = (CartRedisModel) redisTemplate.opsForValue().get(cartKey);
-
             List<Ticket> tickets = paymentProcessingFacade.processPaymentSuccess(
                     message.getPaymentId(), 
                     message.getOrderId(), 
                     message.getUserId(), 
                     cart
             );
-
             if (cart != null && cart.getReservedSeats() != null) {
-                for (SeatRedisModel seatRedis: cart.getReservedSeats()){
-                    String lockKey = "lock:event:" + seatRedis.getEventId() + ":seat:" + seatRedis.getSeatId();
-                    redisTemplate.delete(lockKey);
+                List<EventSeat> eventSeats = eventSeatRepository.findAllById(cart.getReservedSeats());
+                List<String> keysToDelete = new ArrayList<>();
+                for (EventSeat eventSeat: eventSeats){
+                    keysToDelete.add("lock:event:" + cart.getEventId() + ":seat:" + eventSeat.getSeat().getSeatId());
                 }
+                keysToDelete.add(cartKey);
+                redisTemplate.delete(keysToDelete);
             }
             redisTemplate.delete(cartKey);
             

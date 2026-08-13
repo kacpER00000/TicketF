@@ -4,12 +4,14 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class CartDTO {
-    private List<SeatDTO> seats;
-    private Float totalAmount;
+    private EventSummaryDTO event;
+    private List<SeatSummaryDTO> seats;
+    private BigDecimal totalAmount;
 }

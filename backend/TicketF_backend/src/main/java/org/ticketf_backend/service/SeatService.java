@@ -3,7 +3,10 @@ package org.ticketf_backend.service;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.ticketf_backend.dto.CityDTO;
+import org.ticketf_backend.dto.LocationSummaryDTO;
 import org.ticketf_backend.dto.SeatDTO;
+import org.ticketf_backend.model.City;
 import org.ticketf_backend.model.Location;
 import org.ticketf_backend.model.Seat;
 import org.ticketf_backend.repository.LocationRepository;
@@ -113,12 +116,23 @@ public class SeatService {
     }
 
     private SeatDTO mapToDTO(Seat seat) {
-        String locationName = seat.getLocation() != null ? seat.getLocation().getName() : null;
-        Long locationId = seat.getLocation() != null ? seat.getLocation().getLocationId() : null;
+        Location location = seat.getLocation();
+        City city = location.getCity();
         return new SeatDTO(
                 seat.getSeatId(),
-                locationId,
-                locationName,
+                new LocationSummaryDTO(
+                        location.getLocationId(),
+                        location.getName(),
+                        location.getStreet(),
+                        new CityDTO(
+                                city.getCityId(),
+                                city.getCityCode(),
+                                city.getCityName()
+                        ),
+                        location.getImgId(),
+                        location.getImgUrl()
+
+                ),
                 seat.getSector(),
                 seat.getRowNumber(),
                 seat.getSeatNumber()

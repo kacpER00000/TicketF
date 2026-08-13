@@ -5,9 +5,10 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.ticketf_backend.event.SeatLockedEvent;
+import org.ticketf_backend.model.EventSeat;
 import org.ticketf_backend.redis.CartRedisModel;
-import org.ticketf_backend.redis.SeatRedisModel;
 import org.ticketf_backend.model.Ticket;
+import org.ticketf_backend.repository.EventSeatRepository;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +19,7 @@ import java.util.UUID;
 public class PaymentProcessingFacade {
     private final PaymentService paymentService;
     private final OrderService orderService;
-    private final EventSeatService eventSeatService;
+    private final EventSeatRepository eventSeatRepository;
     private final TicketService ticketService;
     private final ApplicationEventPublisher publisher;
 
@@ -29,10 +30,13 @@ public class PaymentProcessingFacade {
         
         List<Ticket> tickets = new ArrayList<>();
         if (cart != null && cart.getReservedSeats() != null) {
-            for (SeatRedisModel seatRedis : cart.getReservedSeats()) {
-                eventSeatService.updateStatus(seatRedis.getEventSeatId(), "SOLD");
-                tickets.add(ticketService.createTicket(userId, orderId, seatRedis.getEventSeatId()));
-                publisher.publishEvent(new SeatLockedEvent(seatRedis.getEventId(), seatRedis.getSeatId()));
+            List<EventSeat> eventSeats = eventSeatRepository.findAllById(cart.getReservedSeats());
+
+            for (EventSeat eventSeat : eventSeats) {
+                eventSeat.setStatus("SOLD");
+                Long seatId = eventSeat.getSeat().getSeatId();
+                tickets.add(ticketService.createTicket(userId, orderId, eventSeat.getId()));
+                publisher.publishEvent(new SeatLockedEvent(cart.getEventId(), seatId));
             }
         }
         return tickets;

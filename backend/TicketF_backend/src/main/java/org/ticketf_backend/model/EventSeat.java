@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Entity
@@ -39,14 +40,14 @@ public class EventSeat {
     @Column(name="price")
     @Setter
     @Getter
-    private Float price;
+    private BigDecimal price;
 
     @OneToMany(mappedBy = "eventSeat", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JsonIgnore
     @Getter
     private List<Ticket> tickets;
 
-    EventSeat(Event event, Seat seat, String status, Float price) {
+    EventSeat(Event event, Seat seat, String status, BigDecimal price) {
         this.event = event;
         this.seat = seat;
         this.status = status;

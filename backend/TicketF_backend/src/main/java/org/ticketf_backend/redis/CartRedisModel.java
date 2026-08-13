@@ -2,6 +2,7 @@ package org.ticketf_backend.redis;
 
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -10,8 +11,8 @@ import java.util.UUID;
 @NoArgsConstructor
 public class CartRedisModel {
     @Setter
-    private UUID userId;
-    private List<SeatRedisModel> reservedSeats;
+    private Long eventId;
+    private List<Long> reservedSeats;
     @Setter
-    private Float temporaryTotalAmount;
+    private BigDecimal temporaryTotalAmount;
 }

@@ -1,15 +1,15 @@
 package org.ticketf_backend.service;
 
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.ticketf_backend.dto.EventSeatDTO;
 import org.ticketf_backend.model.EventSeat;
+import org.ticketf_backend.model.Seat;
 import org.ticketf_backend.repository.EventSeatRepository;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.NoSuchElementException;
 
 @Service
 @RequiredArgsConstructor
@@ -17,24 +17,35 @@ public class EventSeatService {
     private final EventSeatRepository eventSeatRepository;
     private final RedisTemplate<String, Object> redisTemplate;
 
-    public List<EventSeatDTO> getSeatsByEventId(Long eventId){
+    public List<EventSeatDTO> getSeatsByEventId(Long eventId) {
         List<EventSeat> eventSeats = eventSeatRepository.findByEvent_EventId(eventId);
-        for(EventSeat eventSeat : eventSeats){
-            String lockKey = "lock:event:" + eventId + ":seat:" + eventSeat.getSeat().getSeatId();
-            if(redisTemplate.hasKey(lockKey)){
-                eventSeat.setStatus("RESERVED");
-            }
+        List<String> lockKeys = eventSeats.stream()
+                .map(es -> "lock:event:" + eventId + ":seat:" + es.getSeat().getSeatId())
+                .toList();
+        List<Object> locks = redisTemplate.opsForValue().multiGet(lockKeys);
+
+        List<EventSeatDTO> result = new ArrayList<>();
+
+        for (int i = 0; i < eventSeats.size(); i++) {
+            EventSeat eventSeat = eventSeats.get(i);
+            boolean isLockedInRedis = locks != null && locks.get(i) != null;
+            String finalStatus = (isLockedInRedis && "AVAILABLE".equals(eventSeat.getStatus()))
+                    ? "RESERVED"
+                    : eventSeat.getStatus();
+            result.add(mapEventSeatToDTO(eventSeat, finalStatus));
         }
-        return eventSeats.stream().map(this::mapToDTO).toList();
+        return result;
     }
 
-    @Transactional
-    public void updateStatus(Long eventSeatId,String status){
-        EventSeat eventSeat = eventSeatRepository.findById(eventSeatId).orElseThrow(() -> new NoSuchElementException("Event Seat not found"));
-        eventSeat.setStatus(status);
-    }
-
-    private EventSeatDTO mapToDTO(EventSeat eventSeat){
-        return new EventSeatDTO(eventSeat.getId(), eventSeat.getEvent().getEventId(), eventSeat.getSeat().getSeatId(), eventSeat.getStatus(), eventSeat.getPrice());
+    private EventSeatDTO mapEventSeatToDTO(EventSeat eventSeat, String dynamicStatus) {
+        Seat seat = eventSeat.getSeat();
+        return new EventSeatDTO(
+                eventSeat.getId(),
+                dynamicStatus,
+                eventSeat.getPrice(),
+                seat.getSector(),
+                seat.getRowNumber(),
+                seat.getSeatNumber()
+        );
     }
 }

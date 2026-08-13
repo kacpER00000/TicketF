@@ -4,13 +4,15 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Data
 @AllArgsConstructor
-@NoArgsConstructor
 public class EventSeatDTO {
-    private Long id;
-    private Long eventId;
-    private Long seatId;
+    private Long eventSeatId;
     private String status;
-    private Float price;
+    private BigDecimal price;
+    private String sector;
+    private Integer rowNumber;
+    private Integer seatNumber;
 }

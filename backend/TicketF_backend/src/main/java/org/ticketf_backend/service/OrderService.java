@@ -5,13 +5,15 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.ticketf_backend.dto.OrderDTO;
+import org.ticketf_backend.model.EventSeat;
 import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.model.Order;
-import org.ticketf_backend.redis.SeatRedisModel;
 import org.ticketf_backend.model.User;
+import org.ticketf_backend.repository.EventSeatRepository;
 import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.repository.UserRepository;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -22,6 +24,7 @@ import java.util.UUID;
 public class OrderService {
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
+    private final EventSeatRepository eventSeatRepository;
     private final RedisTemplate<String, Object> redisTemplate;
 
     @Transactional
@@ -31,7 +34,10 @@ public class OrderService {
             throw new IllegalStateException("Cart is empty.");
         }
         CartRedisModel cart = (CartRedisModel) redisTemplate.opsForValue().get(loggedUserCartKey);
-        Float totalAmount = cart.getTemporaryTotalAmount();
+        if(cart==null){
+            throw new IllegalStateException("Cart is empty.");
+        }
+        BigDecimal totalAmount = cart.getTemporaryTotalAmount();
         User loggedUser = getUserEntity(loggedUserId);
         Order order = new Order();
         order.setUser(loggedUser);
@@ -40,7 +46,7 @@ public class OrderService {
         loggedUser.addOrder(order);
         Order savedOrder=orderRepository.save(order);
         redisTemplate.expire(loggedUserCartKey, Duration.ofSeconds(300));
-        updateTimer(cart.getReservedSeats());
+        updateTimer(cart.getEventId(),cart.getReservedSeats());
         return new OrderDTO(savedOrder.getOrderId());
     }
 
@@ -60,9 +66,10 @@ public class OrderService {
         return userRepository.findById(loggedUserId).orElseThrow(() -> new NoSuchElementException("User with this id don't exist"));
     }
 
-    private void updateTimer(List<SeatRedisModel> seatRedisModels) {
-        for (SeatRedisModel seat : seatRedisModels) {
-            String oldLockKey = "lock:event:" + seat.getEventId() + ":seat:" + seat.getSeatId();
+    private void updateTimer(Long eventId, List<Long> seats) {
+        List<EventSeat> eventSeats = eventSeatRepository.findAllById(seats);
+        for (EventSeat eventSeat : eventSeats) {
+            String oldLockKey = "lock:event:" + eventId + ":seat:" + eventSeat.getSeat().getSeatId();
             redisTemplate.expire(oldLockKey, Duration.ofSeconds(300));
         }
     }

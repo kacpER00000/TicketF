@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -32,7 +33,7 @@ public class Order {
     @Column(name="total_amount")
     @Setter
     @Getter
-    private Float totalAmount;
+    private BigDecimal totalAmount;
     @Column(name="created_at")
     @Setter
     @Getter
@@ -48,12 +49,6 @@ public class Order {
     @JsonIgnore
     @Getter
     private List<Ticket> tickets;
-
-    Order(User user, String status, Float totalAmount) {
-        this.user = user;
-        this.status = status;
-        this.totalAmount = totalAmount;
-    }
 
     public void addPayment(Payment payment) {
         this.payments.add(payment);

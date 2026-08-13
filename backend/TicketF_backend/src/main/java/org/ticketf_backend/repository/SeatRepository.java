@@ -13,13 +13,13 @@ import java.util.List;
 
 @Repository
 public interface SeatRepository extends JpaRepository<Seat, Long> {
-    @EntityGraph(attributePaths = {"location"})
+    @EntityGraph(attributePaths = {"location.city"})
     List<Seat> findByLocation_LocationId(Long locationId);
 
-    @EntityGraph(attributePaths = {"location"})
+    @EntityGraph(attributePaths = {"location.city"})
     List<Seat> findByLocation_LocationIdAndSector(Long locationId, String sector);
 
-    @EntityGraph(attributePaths = {"location"})
+    @EntityGraph(attributePaths = {"location.city"})
     List<Seat> findByLocation_LocationIdAndSectorAndRowNumber(Long locationId, String sector, Integer rowNumber);
 
     boolean existsByLocation_LocationIdAndSectorAndRowNumberAndSeatNumber(Long locationId, String sector, Integer rowNumber, Integer seatNumber);
