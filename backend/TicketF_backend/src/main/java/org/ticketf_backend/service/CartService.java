@@ -11,8 +11,8 @@ import org.ticketf_backend.model.*;
 import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.repository.EventRepository;
 import org.ticketf_backend.repository.EventSeatRepository;
-import org.ticketf_backend.repository.SeatRepository;
 import org.ticketf_backend.request.AddToCartRequest;
+import org.ticketf_backend.status.EventStatus;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -40,6 +40,10 @@ public class CartService {
 
     public void addSeats(AddToCartRequest addToCartRequest, UUID loggedUserId) {
         Long eventId = addToCartRequest.getEventId();
+        Event event = getEventEntity(eventId);
+        if(!event.getEventStatus().equals(EventStatus.PUBLISHED)){
+            throw new IllegalStateException("Event is not published");
+        }
         List<Long> eventSeatIds = addToCartRequest.getEventSeatsIds();
         List<EventSeat> seats = eventSeatRepository.findAllById(eventSeatIds);
         BigDecimal newItemsAmount = BigDecimal.ZERO;
@@ -94,7 +98,6 @@ public class CartService {
         if (cart == null) {
             throw new IllegalArgumentException("Your cart is empty.");
         }
-
         EventSeat eventSeat = eventSeatRepository.findById(eventSeatId)
                 .orElseThrow(() -> new NoSuchElementException("Seat is not available in this event"));
 
@@ -116,8 +119,7 @@ public class CartService {
     }
 
     private CartDTO mapToDTO(CartRedisModel cart) {
-        Event event = eventRepository.findById(cart.getEventId())
-                .orElseThrow(() -> new NoSuchElementException("Event with this ID does not exist"));
+        Event event = getEventEntity(cart.getEventId());
 
         CartDTO cartDTO = new CartDTO();
         cartDTO.setEvent(mapEventToDTO(event));
@@ -145,6 +147,11 @@ public class CartService {
         cartDTO.setSeats(seats);
         cartDTO.setTotalAmount(totalPrice);
         return cartDTO;
+    }
+
+    private Event getEventEntity(Long eventId){
+        return eventRepository.findById(eventId)
+                .orElseThrow(() -> new NoSuchElementException("Event with this ID does not exist"));
     }
 
     private EventSummaryDTO mapEventToDTO(Event event) {
