@@ -110,4 +110,17 @@ public class Event {
         this.eventSeats.remove(eventSeat);
         eventSeat.setEvent(null);
     }
+
+    public void addEventSeats(List<EventSeat> eventSeats) {
+        for(EventSeat eventSeat : eventSeats) {
+            eventSeat.setEvent(this);
+        }
+        this.eventSeats.addAll(eventSeats);
+    }
+    public void removeEventSeats(List<EventSeat> eventSeats) {
+        for(EventSeat eventSeat : eventSeats) {
+            eventSeat.setEvent(null);
+        }
+        this.eventSeats.removeAll(eventSeats);
+    }
 }
