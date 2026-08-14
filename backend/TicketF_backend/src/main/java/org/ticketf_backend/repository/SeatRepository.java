@@ -22,6 +22,9 @@ public interface SeatRepository extends JpaRepository<Seat, Long> {
     @EntityGraph(attributePaths = {"location.city"})
     List<Seat> findByLocation_LocationIdAndSectorAndRowNumber(Long locationId, String sector, Integer rowNumber);
 
+    @EntityGraph(attributePaths = {"location.city"})
+    List<Seat> findByLocation_LocationIdAndSectorAndRowNumberAndSeatNumberIn(Long locationId, String sector, Integer rowNumber, List<Integer> seatNumbers);
+
     boolean existsByLocation_LocationIdAndSectorAndRowNumberAndSeatNumber(Long locationId, String sector, Integer rowNumber, Integer seatNumber);
 
     @Modifying

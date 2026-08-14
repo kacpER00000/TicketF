@@ -6,12 +6,17 @@ import org.springframework.stereotype.Repository;
 import org.ticketf_backend.model.Location;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface LocationRepository extends JpaRepository<Location, Long> {
     @Override
     @EntityGraph(attributePaths = {"city"})
     List<Location> findAll();
+
+    @Override
+    @EntityGraph(attributePaths = {"seats","city"})
+    Optional<Location> findById(Long locationId);
 
     @EntityGraph(attributePaths = {"city"})
     List<Location> findByCity_CityId(Long cityId);

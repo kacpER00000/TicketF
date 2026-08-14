@@ -35,7 +35,7 @@ public class EventSeat {
     @Column(name="status")
     @Setter
     @Getter
-    private String status;
+    private String status = "FREE";
 
     @Column(name="price")
     @Setter
