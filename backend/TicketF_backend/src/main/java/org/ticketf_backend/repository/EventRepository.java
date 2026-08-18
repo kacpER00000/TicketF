@@ -4,6 +4,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.ticketf_backend.model.Event;
 import org.ticketf_backend.status.EventStatus;
@@ -35,4 +38,8 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     );
 
     boolean existsByName(String name);
+
+    @Modifying
+    @Query("UPDATE Event e SET e.eventStatus = 'ARCHIVED' WHERE e.endDate < :thresholdDate AND e.eventStatus = 'PUBLISHED'")
+    int archiveOldEvents(@Param("thresholdDate") LocalDateTime thresholdDate);
 }

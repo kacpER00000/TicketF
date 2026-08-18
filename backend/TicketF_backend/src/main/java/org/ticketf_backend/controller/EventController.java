@@ -7,7 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.ticketf_backend.details.CustomUserDetails;
 import org.ticketf_backend.dto.EventDTO;
@@ -54,9 +54,22 @@ public class EventController {
         return ResponseEntity.status(HttpStatus.CREATED).body(eventService.addEvent(addEventRequest));
     }
 
+    @PostMapping("/{eventId}/draft")
+    @PreAuthorize("hasAuthority('ROLE_ORGANIZER')")
+    public ResponseEntity<Void> draftEvent(@PathVariable Long eventId, @AuthenticationPrincipal CustomUserDetails loggedUser){
+        eventService.draftEvent(eventId, loggedUser.getUserId());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/{eventId}/publish")
+    @PreAuthorize("hasAuthority('ROLE_ORGANIZER')")
+    public ResponseEntity<Void> publishEvent(@PathVariable Long eventId, @AuthenticationPrincipal CustomUserDetails loggedUser){
+        eventService.publishEvent(eventId, loggedUser.getUserId());
+        return ResponseEntity.ok().build();
+    }
     @PatchMapping
     @PreAuthorize("hasAuthority('ROLE_ORGANIZER')")
-    public ResponseEntity<EventDTO> updateEvent(@RequestBody @Valid UpdateEventRequest updateEventRequest, Authentication authentication) {
+    public ResponseEntity<EventDTO> updateEvent(@RequestBody @Valid UpdateEventRequest updateEventRequest, @AuthenticationPrincipal CustomUserDetails loggedUser) {
         if (updateEventRequest.isImageChanged()) {
             EventDTO event = eventService.getEventById(updateEventRequest.getEventId());
             String imgId = event.getImgId();
@@ -64,29 +77,25 @@ public class EventController {
                 cloudinaryService.deleteImage(imgId);
             }
         }
-        CustomUserDetails loggedUser = (CustomUserDetails) authentication.getPrincipal();
         return ResponseEntity.ok(eventService.updateEvent(updateEventRequest, loggedUser.getUserId()));
     }
 
     @DeleteMapping("/{eventId}")
     @PreAuthorize("hasAuthority('ROLE_ORGANIZER')")
-    public ResponseEntity<Void> cancelEvent(@PathVariable Long eventId, Authentication authentication) {
-        CustomUserDetails loggedUser = (CustomUserDetails) authentication.getPrincipal();
+    public ResponseEntity<Void> cancelEvent(@PathVariable Long eventId, @AuthenticationPrincipal CustomUserDetails loggedUser) {
         eventService.cancelEvent(eventId, loggedUser.getUserId());
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{eventId}/artists/{artistId}")
     @PreAuthorize("hasAuthority('ROLE_ORGANIZER')")
-    public ResponseEntity<EventDTO> addArtistToEvent(@PathVariable Long eventId, @PathVariable Long artistId,Authentication authentication){
-        CustomUserDetails loggedUser = (CustomUserDetails) authentication.getPrincipal();
+    public ResponseEntity<EventDTO> addArtistToEvent(@PathVariable Long eventId, @PathVariable Long artistId,@AuthenticationPrincipal CustomUserDetails loggedUser){
         return ResponseEntity.ok(eventService.addArtistToEvent(eventId,artistId,loggedUser.getUserId()));
     }
 
     @DeleteMapping("/{eventId}/artists/{artistId}")
     @PreAuthorize("hasAuthority('ROLE_ORGANIZER')")
-    public ResponseEntity<EventDTO> removeArtistFromEvent(@PathVariable Long eventId, @PathVariable Long artistId,Authentication authentication){
-        CustomUserDetails loggedUser = (CustomUserDetails) authentication.getPrincipal();
+    public ResponseEntity<EventDTO> removeArtistFromEvent(@PathVariable Long eventId, @PathVariable Long artistId,@AuthenticationPrincipal CustomUserDetails loggedUser){
         return ResponseEntity.ok(eventService.deleteArtistFromEvent(eventId,artistId,loggedUser.getUserId()));
     }
 }

@@ -26,6 +26,7 @@ public class EventService {
     private final ArtistRepository artistRepository;
     private final OrganizerRepository organizerRepository;
     private final LocationRepository locationRepository;
+    private final EventSeatRepository eventSeatRepository;
     private final EventArtistRepository eventArtistRepository;
 
     public Page<EventDTO> getLatestEvents(Pageable pageable) {
@@ -68,6 +69,9 @@ public class EventService {
     @Transactional
     public EventDTO updateEvent(UpdateEventRequest updateEventRequest, UUID loggedUserId) {
         Event event = getEventEntity(updateEventRequest.getEventId(), loggedUserId);
+        if(!event.getEventStatus().equals(EventStatus.DRAFT)){
+            throw new IllegalStateException("Event status must be DRAFT");
+        }
         if(updateEventRequest.getName() != null) {
             event.setName(updateEventRequest.getName());
         }
@@ -112,8 +116,8 @@ public class EventService {
         if (eventArtistRepository.existsByEvent_EventIdAndArtist_ArtistId(eventId, artistId)){
             throw new IllegalArgumentException("Artist is already added to event");
         }
-        if(event.getEventStatus() == EventStatus.CANCELLED || event.getEventStatus() == EventStatus.ARCHIVED){
-            throw new IllegalStateException("Event status must be DRAFT or PUBLISHED");
+        if(!event.getEventStatus().equals(EventStatus.DRAFT)){
+            throw new IllegalStateException("Event status must be DRAFT");
         }
         Artist artist = artistRepository.findById(artistId).orElseThrow(() -> new NoSuchElementException("Artist with this ID does not exist"));
         EventArtist entry = new EventArtist(event,artist);
@@ -126,12 +130,39 @@ public class EventService {
     public EventDTO deleteArtistFromEvent(Long eventId, Long artistId,UUID loggedUserId) {
         Event event = getEventEntity(eventId, loggedUserId);
         EventArtist eventArtist = eventArtistRepository.findByEvent_EventIdAndArtist_ArtistId(eventId, artistId).orElseThrow(() -> new NoSuchElementException("Artist is not added to this event"));
-        if(event.getEventStatus() == EventStatus.CANCELLED || event.getEventStatus() == EventStatus.ARCHIVED){
-            throw new IllegalStateException("Event status must be DRAFT or PUBLISHED");
+        if(!event.getEventStatus().equals(EventStatus.DRAFT)){
+            throw new IllegalStateException("Event status must be DRAFT");
         }
         event.removeEventArtist(eventArtist);
         eventArtistRepository.delete(eventArtist);
         return mapEventToDTO(event);
+    }
+
+    @Transactional
+    public void draftEvent(Long eventId, UUID loggedUserId) {
+        Event event = getEventEntity(eventId, loggedUserId);
+        if(event.getEventStatus().equals(EventStatus.DRAFT)){
+            throw new IllegalStateException("Event is already in draft");
+        }
+        if(!event.getEventStatus().equals(EventStatus.PUBLISHED)){
+            throw new IllegalStateException("Event status must be PUBLISHED");
+        }
+        event.setEventStatus(EventStatus.DRAFT);
+    }
+
+    @Transactional
+    public void publishEvent(Long eventId, UUID loggedUserId) {
+        Event event = getEventEntity(eventId, loggedUserId);
+        if(event.getEventStatus().equals(EventStatus.PUBLISHED)){
+            throw new IllegalStateException("Event is already published");
+        }
+        if(!event.getEventStatus().equals(EventStatus.DRAFT)){
+            throw new IllegalStateException("Event status must be DRAFT");
+        }
+        if(eventSeatRepository.countSeatsByEventId(eventId) == 0 || eventArtistRepository.countAllByEvent_EventId(eventId) == 0){
+            throw new IllegalStateException("Seats or Artists are not added to event");
+        }
+        event.setEventStatus(EventStatus.PUBLISHED);
     }
 
     private Event getEventEntity(Long eventId, UUID loggedUserId) {
