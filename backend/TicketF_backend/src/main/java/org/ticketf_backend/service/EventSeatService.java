@@ -50,8 +50,8 @@ public class EventSeatService {
     }
 
     @Transactional
-    public List<EventSeatDTO> addAllSeats(AddAllSeatsToEvent addSeatsRequest, UUID loggedUserId) {
-        Event event = getValidEvent(addSeatsRequest.getEventId(), loggedUserId);
+    public List<EventSeatDTO> addAllSeats(Long eventId,AddAllSeatsToEvent addSeatsRequest, UUID loggedUserId) {
+        Event event = getValidEvent(eventId, loggedUserId);
         return addSeatsToEvent(event, event.getLocation().getSeats(), addSeatsRequest.getPrice());
     }
 
@@ -59,15 +59,12 @@ public class EventSeatService {
     public List<EventSeatDTO> deleteAllSeats(Long eventId,UUID loggedUserId) {
         Event event = getValidEvent(eventId, loggedUserId);
         List<EventSeat> eventSeatsToDelete = eventSeatRepository.findALlByEvent_EventIdAndStatus(eventId, "FREE");
-        List<Long> eventSeatIdsToDelete = eventSeatsToDelete.stream().map(EventSeat::getId).toList();
-        eventSeatRepository.markAsUnavailableByIdIn(eventSeatIdsToDelete);
-        event.removeEventSeats(eventSeatsToDelete);
-        return event.getEventSeats().stream().map(es -> mapEventSeatToDTO(es, "FREE")).toList();
+        return deleteSeatsFromEvent(event, eventSeatsToDelete);
     }
 
     @Transactional
-    public List<EventSeatDTO> addSeatsBySector(AddSeatsBySectorToEvent addSeatsRequest, UUID loggedUserId) {
-        Event event = getValidEvent(addSeatsRequest.getEventId(), loggedUserId);
+    public List<EventSeatDTO> addSeatsBySector(Long eventId,AddSeatsBySectorToEvent addSeatsRequest, UUID loggedUserId) {
+        Event event = getValidEvent(eventId, loggedUserId);
         List<Seat> seats = seatRepository.findByLocation_LocationIdAndSector(
                 event.getLocation().getLocationId(), addSeatsRequest.getSector()
         );
@@ -78,15 +75,12 @@ public class EventSeatService {
     public List<EventSeatDTO> deleteSeatsBySector(Long eventId,String sector,UUID loggedUserId) {
         Event event = getValidEvent(eventId, loggedUserId);
         List<EventSeat> eventSeatsToDelete = eventSeatRepository.findALlByEvent_EventIdAndSeat_SectorAndStatus(eventId,sector,"FREE");
-        List<Long> eventSeatIdsToDelete = eventSeatsToDelete.stream().map(EventSeat::getId).toList();
-        eventSeatRepository.markAsUnavailableByIdIn(eventSeatIdsToDelete);
-        event.removeEventSeats(eventSeatsToDelete);
-        return event.getEventSeats().stream().map(es -> mapEventSeatToDTO(es, "FREE")).toList();
+        return deleteSeatsFromEvent(event, eventSeatsToDelete);
     }
 
     @Transactional
-    public List<EventSeatDTO> addSeatsByRowNumber(AddSeatsBySectorAndRowNumberToEvent addSeatsRequest, UUID loggedUserId) {
-        Event event = getValidEvent(addSeatsRequest.getEventId(), loggedUserId);
+    public List<EventSeatDTO> addSeatsByRowNumber(Long eventId,AddSeatsBySectorAndRowNumberToEvent addSeatsRequest, UUID loggedUserId) {
+        Event event = getValidEvent(eventId, loggedUserId);
         List<Seat> seats = seatRepository.findByLocation_LocationIdAndSectorAndRowNumber(
                 event.getLocation().getLocationId(), addSeatsRequest.getSector(), addSeatsRequest.getRowNumber()
         );
@@ -97,16 +91,13 @@ public class EventSeatService {
     public List<EventSeatDTO> deleteSeatsByRowNumbers(Long eventId,String sector,Integer rowNumber,UUID loggedUserId) {
         Event event = getValidEvent(eventId, loggedUserId);
         List<EventSeat> eventSeatsToDelete = eventSeatRepository.findALlByEvent_EventIdAndSeat_SectorAndSeat_RowNumberAndStatus(eventId,sector,rowNumber,"FREE");
-        List<Long> eventSeatIdsToDelete = eventSeatsToDelete.stream().map(EventSeat::getId).toList();
-        eventSeatRepository.markAsUnavailableByIdIn(eventSeatIdsToDelete);
-        event.removeEventSeats(eventSeatsToDelete);
-        return event.getEventSeats().stream().map(es -> mapEventSeatToDTO(es, "FREE")).toList();
+        return deleteSeatsFromEvent(event, eventSeatsToDelete);
     }
 
 
     @Transactional
-    public List<EventSeatDTO> addSeatsBySeatNumber(AddSeatsBySeatNumbersToEvent addSeatsRequest, UUID loggedUserId) {
-        Event event = getValidEvent(addSeatsRequest.getEventId(), loggedUserId);
+    public List<EventSeatDTO> addSeatsBySeatNumber(Long eventId, AddSeatsBySeatNumbersToEvent addSeatsRequest, UUID loggedUserId) {
+        Event event = getValidEvent(eventId, loggedUserId);
         List<Seat> seats = seatRepository.findByLocation_LocationIdAndSectorAndRowNumberAndSeatNumberIn(
                 event.getLocation().getLocationId(), addSeatsRequest.getSector(),
                 addSeatsRequest.getRowNumber(), addSeatsRequest.getSeatNumbers()
@@ -118,10 +109,7 @@ public class EventSeatService {
     public List<EventSeatDTO> deleteSeatsBySeatNumber(Long eventId,String sector,Integer rowNumber,List<Integer> seatNumbers,UUID loggedUserId) {
         Event event = getValidEvent(eventId, loggedUserId);
         List<EventSeat> eventSeatsToDelete = eventSeatRepository.findALlByEvent_EventIdAndSeat_SectorAndSeat_RowNumberAndSeat_SeatNumberInAndStatus(eventId,sector,rowNumber,seatNumbers,"FREE");
-        List<Long> eventSeatIdsToDelete = eventSeatsToDelete.stream().map(EventSeat::getId).toList();
-        eventSeatRepository.markAsUnavailableByIdIn(eventSeatIdsToDelete);
-        event.removeEventSeats(eventSeatsToDelete);
-        return event.getEventSeats().stream().map(es -> mapEventSeatToDTO(es, "FREE")).toList();
+        return deleteSeatsFromEvent(event, eventSeatsToDelete);
     }
 
     private Event getValidEvent(Long eventId, UUID loggedUserId) {
@@ -160,6 +148,14 @@ public class EventSeatService {
 
         List<EventSeat> newEventSeats = eventSeatRepository.saveAll(eventSeats);
         return newEventSeats.stream().map(eventSeat -> mapEventSeatToDTO(eventSeat, "FREE")).toList();
+    }
+
+    private List<EventSeatDTO> deleteSeatsFromEvent(Event event, List<EventSeat> eventSeatsToDelete) {
+        List<Long> eventSeatIdsToDelete = eventSeatsToDelete.stream().map(EventSeat::getId).toList();
+        eventSeatRepository.markAsUnavailableByIdIn(eventSeatIdsToDelete);
+        List<EventSeat> eventSeats = event.getEventSeats();
+        eventSeats.removeAll(eventSeatsToDelete);
+        return eventSeats.stream().map(es -> mapEventSeatToDTO(es, "FREE")).toList();
     }
 
     private EventSeatDTO mapEventSeatToDTO(EventSeat eventSeat, String dynamicStatus) {
