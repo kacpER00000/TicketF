@@ -35,6 +35,6 @@ public interface EventSeatRepository extends JpaRepository<EventSeat, Long> {
     @Query("UPDATE EventSeat SET status = 'UNAVAILABLE' WHERE id in :ids")
     void markAsUnavailableByIdIn(@Param("ids") List<Long> ids);
 
-    @Query("SELECT es.seat.seatId FROM EventSeat es WHERE es.event.eventId = :eventId AND es.seat.seatId IN :seatIds")
+    @Query("SELECT es.seat.seatId FROM EventSeat es WHERE es.event.eventId = :eventId AND es.seat.seatId IN :seatIds AND es.status != 'UNAVAILABLE'")
     List<Long> findAssignedSeatIdsForEvent(@Param("eventId") Long eventId, @Param("seatIds") List<Long> seatIds);
 }
