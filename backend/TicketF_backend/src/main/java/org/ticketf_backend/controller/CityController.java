@@ -13,7 +13,7 @@ import org.ticketf_backend.service.CityService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/city")
+@RequestMapping("/api/cities")
 @RequiredArgsConstructor
 public class CityController {
     private final CityService cityService;

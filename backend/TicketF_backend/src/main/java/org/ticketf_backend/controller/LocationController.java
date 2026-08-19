@@ -14,7 +14,7 @@ import org.ticketf_backend.service.LocationService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/location")
+@RequestMapping("/api/locations")
 @RequiredArgsConstructor
 public class LocationController {
     private final LocationService locationService;

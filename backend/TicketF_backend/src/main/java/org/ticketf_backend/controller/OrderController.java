@@ -12,7 +12,7 @@ import org.ticketf_backend.dto.OrderDTO;
 import org.ticketf_backend.service.OrderService;
 
 @Controller
-@RequestMapping("/api/order")
+@RequestMapping("/api/orders")
 @RequiredArgsConstructor
 public class OrderController {
     private final OrderService orderService;
