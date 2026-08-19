@@ -6,7 +6,6 @@ import java.math.BigDecimal;
 
 @Data
 public class AddSeatsBySectorToEvent {
-    private Long eventId;
     private String sector;
     private BigDecimal price;
 }

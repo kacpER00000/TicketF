@@ -7,7 +7,6 @@ import java.util.List;
 
 @Data
 public class AddSeatsBySeatNumbersToEvent {
-    private Long eventId;
     private String sector;
     private Integer rowNumber;
     private List<Integer> seatNumbers;
