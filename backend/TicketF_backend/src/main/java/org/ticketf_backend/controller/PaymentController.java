@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.ticketf_backend.details.CustomUserDetails;
 import org.ticketf_backend.dto.PaymentTokenDTO;
@@ -29,9 +30,8 @@ public class PaymentController {
     private final PaymentEventPublisher paymentEventPublisher;
 
     @PostMapping
-    public ResponseEntity<PaymentTokenDTO> createPaymentIntent(@RequestBody PaymentIntentRequest paymentIntentRequest, Authentication authentication) throws StripeException {
-        CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
-        return ResponseEntity.ok(paymentService.createPaymentIntent(paymentIntentRequest.getOrderId(), userDetails.getUserId()));
+    public ResponseEntity<PaymentTokenDTO> createPaymentIntent(@RequestBody PaymentIntentRequest paymentIntentRequest, @AuthenticationPrincipal CustomUserDetails loggedUser) throws StripeException {
+        return ResponseEntity.ok(paymentService.createPaymentIntent(paymentIntentRequest.getOrderId(), loggedUser.getUserId()));
     }
 
     @PostMapping("/webhook")

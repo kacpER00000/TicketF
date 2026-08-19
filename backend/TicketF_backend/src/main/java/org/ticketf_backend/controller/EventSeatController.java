@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.ticketf_backend.details.CustomUserDetails;
 import org.ticketf_backend.dto.EventSeatDTO;
@@ -32,8 +33,7 @@ public class EventSeatController {
     public ResponseEntity<List<EventSeatDTO>> addAllSeats(
             @PathVariable Long eventId,
             @RequestBody @Valid AddAllSeatsToEvent addSeatsRequest,
-            Authentication authentication) {
-        CustomUserDetails loggedUser = (CustomUserDetails) authentication.getPrincipal();
+            @AuthenticationPrincipal CustomUserDetails loggedUser) {
         return ResponseEntity.ok(eventSeatService.addAllSeats(eventId, addSeatsRequest, loggedUser.getUserId()));
     }
 
@@ -42,8 +42,7 @@ public class EventSeatController {
     public ResponseEntity<List<EventSeatDTO>> addSeatsBySector(
             @PathVariable Long eventId,
             @RequestBody @Valid AddSeatsBySectorToEvent addSeatsRequest,
-            Authentication authentication) {
-        CustomUserDetails loggedUser = (CustomUserDetails) authentication.getPrincipal();
+            @AuthenticationPrincipal CustomUserDetails loggedUser) {
         return ResponseEntity.ok(eventSeatService.addSeatsBySector(eventId, addSeatsRequest, loggedUser.getUserId()));
     }
 
@@ -52,8 +51,7 @@ public class EventSeatController {
     public ResponseEntity<List<EventSeatDTO>> addSeatsByRowNumber(
             @PathVariable Long eventId,
             @RequestBody @Valid AddSeatsBySectorAndRowNumberToEvent addSeatsRequest,
-            Authentication authentication) {
-        CustomUserDetails loggedUser = (CustomUserDetails) authentication.getPrincipal();
+            @AuthenticationPrincipal CustomUserDetails loggedUser) {
         return ResponseEntity.ok(eventSeatService.addSeatsByRowNumber(eventId, addSeatsRequest, loggedUser.getUserId()));
     }
 
@@ -62,8 +60,7 @@ public class EventSeatController {
     public ResponseEntity<List<EventSeatDTO>> addSeatsBySeatNumber(
             @PathVariable Long eventId,
             @RequestBody @Valid AddSeatsBySeatNumbersToEvent addSeatsRequest,
-            Authentication authentication) {
-        CustomUserDetails loggedUser = (CustomUserDetails) authentication.getPrincipal();
+            @AuthenticationPrincipal CustomUserDetails loggedUser) {
         return ResponseEntity.ok(eventSeatService.addSeatsBySeatNumber(eventId, addSeatsRequest, loggedUser.getUserId()));
     }
 
@@ -71,8 +68,7 @@ public class EventSeatController {
     @PreAuthorize("hasAuthority('ROLE_ORGANIZER')")
     public ResponseEntity<List<EventSeatDTO>> deleteAllSeats(
             @PathVariable Long eventId,
-            Authentication authentication) {
-        CustomUserDetails loggedUser = (CustomUserDetails) authentication.getPrincipal();
+            @AuthenticationPrincipal CustomUserDetails loggedUser) {
         return ResponseEntity.ok(eventSeatService.deleteAllSeats(eventId, loggedUser.getUserId()));
     }
 
@@ -81,8 +77,7 @@ public class EventSeatController {
     public ResponseEntity<List<EventSeatDTO>> deleteSeatsBySector(
             @PathVariable Long eventId,
             @PathVariable String sector,
-            Authentication authentication) {
-        CustomUserDetails loggedUser = (CustomUserDetails) authentication.getPrincipal();
+            @AuthenticationPrincipal CustomUserDetails loggedUser) {
         return ResponseEntity.ok(eventSeatService.deleteSeatsBySector(eventId, sector, loggedUser.getUserId()));
     }
 
@@ -92,8 +87,7 @@ public class EventSeatController {
             @PathVariable Long eventId,
             @PathVariable String sector,
             @PathVariable Integer rowNumber,
-            Authentication authentication) {
-        CustomUserDetails loggedUser = (CustomUserDetails) authentication.getPrincipal();
+            @AuthenticationPrincipal CustomUserDetails loggedUser) {
         return ResponseEntity.ok(eventSeatService.deleteSeatsByRowNumbers(eventId, sector, rowNumber, loggedUser.getUserId()));
     }
 
@@ -104,8 +98,7 @@ public class EventSeatController {
             @PathVariable String sector,
             @PathVariable Integer rowNumber,
             @RequestParam List<Integer> seatNumbers,
-            Authentication authentication) {
-        CustomUserDetails loggedUser = (CustomUserDetails) authentication.getPrincipal();
+            @AuthenticationPrincipal CustomUserDetails loggedUser) {
         return ResponseEntity.ok(eventSeatService.deleteSeatsBySeatNumber(eventId, sector, rowNumber, seatNumbers, loggedUser.getUserId()));
     }
 }

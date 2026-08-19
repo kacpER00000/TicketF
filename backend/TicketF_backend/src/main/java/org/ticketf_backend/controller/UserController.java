@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.ticketf_backend.details.CustomUserDetails;
 import org.ticketf_backend.dto.UserDTO;
@@ -17,22 +18,19 @@ public class UserController {
     private final UserService userService;
 
     @GetMapping
-    public ResponseEntity<UserDTO> getUserInfo(Authentication authentication) {
-        CustomUserDetails loggedUser = (CustomUserDetails)authentication.getPrincipal();
+    public ResponseEntity<UserDTO> getUserInfo(@AuthenticationPrincipal CustomUserDetails loggedUser) {
         UserDTO userFromDb = userService.getUserById(loggedUser.getUserId());
         return ResponseEntity.ok(userFromDb);
     }
 
     @PutMapping
-    public ResponseEntity<UserDTO> updateUserInfo(Authentication authentication, @RequestBody RegisterUserRequest updateRequest) {
-        CustomUserDetails loggedUser = (CustomUserDetails)authentication.getPrincipal();
+    public ResponseEntity<UserDTO> updateUserInfo(@AuthenticationPrincipal CustomUserDetails loggedUser, @RequestBody RegisterUserRequest updateRequest) {
         UserDTO updatedUser = userService.updateUser(updateRequest, loggedUser.getUserId());
         return ResponseEntity.ok(updatedUser);
     }
 
     @DeleteMapping
-    public ResponseEntity<Void> deleteUserInfo(Authentication authentication) {
-        CustomUserDetails loggedUser = (CustomUserDetails)authentication.getPrincipal();
+    public ResponseEntity<Void> deleteUserInfo(@AuthenticationPrincipal CustomUserDetails loggedUser) {
         userService.deleteUser(loggedUser.getUserId());
         return ResponseEntity.noContent().build();
     }
