@@ -6,6 +6,7 @@ import com.stripe.model.Event;
 import com.stripe.model.PaymentIntent;
 import com.stripe.net.Webhook;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +21,7 @@ import org.ticketf_backend.service.PaymentService;
 
 import java.util.UUID;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/payments")
 @RequiredArgsConstructor
@@ -31,6 +33,7 @@ public class PaymentController {
 
     @PostMapping
     public ResponseEntity<PaymentTokenDTO> createPaymentIntent(@RequestBody PaymentIntentRequest paymentIntentRequest, @AuthenticationPrincipal CustomUserDetails loggedUser) throws StripeException {
+        log.info("Creating PaymentIntent for orderId: {}, userId: {}", paymentIntentRequest.getOrderId(), loggedUser.getUserId());
         return ResponseEntity.ok(paymentService.createPaymentIntent(paymentIntentRequest.getOrderId(), loggedUser.getUserId()));
     }
 
@@ -42,10 +45,12 @@ public class PaymentController {
         try {
             Event event = Webhook.constructEvent(payload, sigHeader, webhookSecret);
             String paymentIntentType = event.getType();
+            log.info("Received Stripe webhook event: {}", paymentIntentType);
             if (event.getDataObjectDeserializer().getObject().isPresent() &&
                     event.getDataObjectDeserializer().getObject().get() instanceof PaymentIntent) {
                 PaymentIntent intent = (PaymentIntent) event.getDataObjectDeserializer().getObject().orElse(null);
                 if(intent == null) {
+                    log.error("Stripe event deserialized PaymentIntent object is null");
                     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
                 }
                 String paymentIdString = intent.getMetadata().get("paymentId");
@@ -56,18 +61,20 @@ public class PaymentController {
                 UUID userId = UUID.fromString(userIdString);
                 String stripeEventId = intent.getId();
                 if("payment_intent.succeeded".equals(paymentIntentType)) {
+                    log.info("Payment succeeded for paymentId: {}, orderId: {}. Publishing RabbitMQ event.", paymentId, orderId);
                     paymentEventPublisher.sendPaymentEvent(orderId,paymentId,stripeEventId,userId);
                 } else if("payment_intent.cancelled".equals(paymentIntentType)) {
+                    log.info("Payment cancelled for paymentId: {}", paymentId);
                     paymentService.changePaymentStatus(paymentId, "CANCELED");
                 }
             }
             return ResponseEntity.ok().build();
 
         } catch (SignatureVerificationException e) {
-            System.err.println("Invalid Webhook signature");
+            log.error("Invalid Webhook signature", e);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid signature");
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Error processing Stripe webhook event", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }

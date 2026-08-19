@@ -1,6 +1,7 @@
 package org.ticketf_backend.exception;
 
 import com.stripe.exception.StripeException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -10,16 +11,19 @@ import org.ticketf_backend.dto.ErrorDTO;
 
 import java.util.NoSuchElementException;
 
+@Slf4j
 @ControllerAdvice
 public class GlobalExceptionHandler {
     @ExceptionHandler({NoSuchElementException.class, UsernameNotFoundException.class})
     public ResponseEntity<ErrorDTO> handleNoSuchElementFoundException(RuntimeException ex) {
+        log.warn("Resource not found: {}", ex.getMessage());
         ErrorDTO error = new ErrorDTO("404", ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
     @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class, StripeException.class})
-    public ResponseEntity<ErrorDTO> handleIllegalArgumentException(RuntimeException ex) {
+    public ResponseEntity<ErrorDTO> handleIllegalArgumentException(Exception ex) {
+        log.warn("Bad request / illegal state: {}", ex.getMessage(), ex);
         ErrorDTO error = new ErrorDTO("400", ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }

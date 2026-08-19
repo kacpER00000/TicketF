@@ -6,6 +6,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
@@ -26,6 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
@@ -39,11 +41,14 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
             OAuth2AuthenticationToken token = (OAuth2AuthenticationToken) authentication;
             DefaultOAuth2User oAuth2User = (DefaultOAuth2User) token.getPrincipal();
             String email = oAuth2User.getAttribute("email");
+            log.info("OAuth2 login successful for email: {}", email);
             if (email == null || email.isBlank()) {
+                log.warn("OAuth2 login failed: Email not provided by provider");
                 throw new BadCredentialsException("Email not provided");
             }
             User user = userService.getUserByEmail(email);
             if (user == null) {
+                log.info("Creating new user account for OAuth2 user: {}", email);
                 user = new User();
                 user.setEmail(email);
                 user.setFirstName(oAuth2User.getAttribute("given_name"));
@@ -60,8 +65,10 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
             );
             String jwt = jwtService.generateToken(extraClaims, userDetails);
             String redirectUrl = "http://localhost:3000/oauth2/redirect?token=" + jwt;
+            log.info("Redirecting OAuth2 authenticated user {} to frontend", email);
             response.sendRedirect(redirectUrl);
         } catch (Exception e) {
+            log.error("Error handling OAuth2 success", e);
             String errorMsg = URLEncoder.encode("Failed to create user: " + e.getMessage(), StandardCharsets.UTF_8);
             response.sendRedirect("http://localhost:3000"  + "?message=" + errorMsg);
         }

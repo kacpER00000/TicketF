@@ -1,6 +1,7 @@
 package org.ticketf_backend.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentProcessingFacade {
@@ -30,8 +32,10 @@ public class PaymentProcessingFacade {
 
     @Transactional
     public List<Ticket> processPaymentSuccess(UUID paymentId, UUID orderId, UUID userId, CartRedisModel cart) {
+        log.info("Processing payment success facade for paymentId: {}, orderId: {}, userId: {}", paymentId, orderId, userId);
         Event event = eventRepository.findById(cart.getEventId()).orElseThrow(() -> new NoSuchElementException("Event not found"));
         if(!event.getEventStatus().equals(EventStatus.PUBLISHED)){
+            log.warn("Event {} is not in PUBLISHED status during payment processing", cart.getEventId());
             throw new IllegalStateException("Event is not published");
         }
         paymentService.changePaymentStatus(paymentId, "PAID");
@@ -43,6 +47,7 @@ public class PaymentProcessingFacade {
 
             for (EventSeat eventSeat : eventSeats) {
                 if ("UNAVAILABLE".equals(eventSeat.getStatus())) {
+                    log.error("Seat {} is UNAVAILABLE during ticket generation for orderId: {}", eventSeat.getId(), orderId);
                     throw new IllegalStateException("Some items in your cart have been withdrawn from sale.");
                 }
                 eventSeat.setStatus("SOLD");
@@ -51,6 +56,7 @@ public class PaymentProcessingFacade {
                 publisher.publishEvent(new SeatLockedEvent(cart.getEventId(), seatId));
             }
         }
+        log.info("Payment success processing completed. Created {} tickets.", tickets.size());
         return tickets;
     }
 }

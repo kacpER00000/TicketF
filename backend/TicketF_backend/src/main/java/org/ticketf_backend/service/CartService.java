@@ -1,6 +1,7 @@
 package org.ticketf_backend.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CartService {
@@ -30,9 +32,11 @@ public class CartService {
     private final ApplicationEventPublisher publisher;
 
     public CartDTO getCart(UUID loggedUserId) {
+        log.info("Fetching cart for user: {}", loggedUserId);
         String cartKey = "cart:" + loggedUserId;
         CartRedisModel cart = (CartRedisModel) redisTemplate.opsForValue().get(cartKey);
         if (cart == null) {
+            log.warn("Cart is empty for user: {}", loggedUserId);
             throw new NoSuchElementException("Cart is empty");
         }
         return mapToDTO(cart);
@@ -40,8 +44,10 @@ public class CartService {
 
     public void addSeats(AddToCartRequest addToCartRequest, UUID loggedUserId) {
         Long eventId = addToCartRequest.getEventId();
+        log.info("Adding seats to cart for user: {}, eventId: {}, seats: {}", loggedUserId, eventId, addToCartRequest.getEventSeatsIds());
         Event event = getEventEntity(eventId);
         if(!event.getEventStatus().equals(EventStatus.PUBLISHED)){
+            log.warn("Attempt to add seats to non-published event: {}", eventId);
             throw new IllegalStateException("Event is not published");
         }
         List<Long> eventSeatIds = addToCartRequest.getEventSeatsIds();
@@ -52,6 +58,7 @@ public class CartService {
         try {
             for (EventSeat eventSeat : seats) {
                 if ("SOLD".equals(eventSeat.getStatus()) || "RESERVED".equals(eventSeat.getStatus())) {
+                    log.warn("Seat {} is already {}", eventSeat.getId(), eventSeat.getStatus());
                     throw new IllegalStateException("Seat is already reserved");
                 }
 
@@ -62,6 +69,7 @@ public class CartService {
                 Boolean acquired = redisTemplate.opsForValue().setIfAbsent(lockKey, true, Duration.ofSeconds(300));
 
                 if (Boolean.FALSE.equals(acquired)) {
+                    log.warn("Failed to acquire lock for seatId: {}, eventId: {}", seatId, eventId);
                     throw new IllegalStateException("Seat " + seatId + " is unavailable");
                 }
 
@@ -83,8 +91,10 @@ public class CartService {
                 cart = new CartRedisModel(eventId, new ArrayList<>(eventSeatIds), newItemsAmount);
             }
             redisTemplate.opsForValue().set(cartKey, cart, Duration.ofSeconds(300));
+            log.info("Successfully updated cart for user: {}", loggedUserId);
 
         } catch (Exception e) {
+            log.error("Failed to add seats to cart for user: {}. Releasing locked keys.", loggedUserId, e);
             if (!lockedKeys.isEmpty()) {
                 redisTemplate.delete(lockedKeys);
             }
@@ -93,9 +103,11 @@ public class CartService {
     }
 
     public void removeSeat(Long eventId, Long eventSeatId, UUID loggedUserId) {
+        log.info("Removing seat: {} from event: {} for user: {}", eventSeatId, eventId, loggedUserId);
         String cartKey = "cart:" + loggedUserId;
         CartRedisModel cart = (CartRedisModel) redisTemplate.opsForValue().get(cartKey);
         if (cart == null) {
+            log.warn("Cannot remove seat. Cart is empty for user: {}", loggedUserId);
             throw new IllegalArgumentException("Your cart is empty.");
         }
         EventSeat eventSeat = eventSeatRepository.findById(eventSeatId)
@@ -112,9 +124,11 @@ public class CartService {
 
         if (cart.getReservedSeats().isEmpty()) {
             redisTemplate.delete(cartKey);
+            log.info("Cart is now empty and deleted for user: {}", loggedUserId);
         } else {
             updateTimer(eventId, cart.getReservedSeats());
             redisTemplate.opsForValue().set(cartKey, cart, Duration.ofSeconds(300));
+            log.info("Seat removed from cart for user: {}", loggedUserId);
         }
     }
 

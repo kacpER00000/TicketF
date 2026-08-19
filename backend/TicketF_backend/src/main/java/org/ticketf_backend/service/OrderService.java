@@ -1,6 +1,7 @@
 package org.ticketf_backend.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OrderService {
@@ -29,12 +31,15 @@ public class OrderService {
 
     @Transactional
     public OrderDTO createOrder(UUID loggedUserId){
+        log.info("Creating order for user: {}", loggedUserId);
         String loggedUserCartKey = "cart:" + loggedUserId;
         if(!redisTemplate.hasKey(loggedUserCartKey)){
+            log.warn("Cannot create order. Cart does not exist in Redis for user: {}", loggedUserId);
             throw new IllegalStateException("Cart is empty.");
         }
         CartRedisModel cart = (CartRedisModel) redisTemplate.opsForValue().get(loggedUserCartKey);
         if(cart==null){
+            log.warn("Cannot create order. Cart object is null for user: {}", loggedUserId);
             throw new IllegalStateException("Cart is empty.");
         }
         BigDecimal totalAmount = cart.getTemporaryTotalAmount();
@@ -45,6 +50,7 @@ public class OrderService {
         order.setStatus("PENDING");
         loggedUser.addOrder(order);
         Order savedOrder=orderRepository.save(order);
+        log.info("Order created successfully with ID: {}, amount: {}", savedOrder.getOrderId(), totalAmount);
         redisTemplate.expire(loggedUserCartKey, Duration.ofSeconds(300));
         updateTimer(cart.getEventId(),cart.getReservedSeats());
         return new OrderDTO(savedOrder.getOrderId());
@@ -52,14 +58,18 @@ public class OrderService {
 
     @Transactional
     public void changeOrderStatus(UUID orderId, String status){
+        log.info("Changing status of orderId: {} to {}", orderId, status);
         Order order = orderRepository.findById(orderId).orElseThrow(() -> new NoSuchElementException("Order does not exist"));
         if (order.getStatus().equals("PAID")) {
+            log.info("Order {} is already PAID. Skipping status change.", orderId);
             return;
         }
         if (!status.equals("CANCELED") && !status.equals("PAID")) {
+            log.warn("Invalid order status attempted: {} for orderId: {}", status, orderId);
             throw new IllegalArgumentException("Invalid order status");
         }
         order.setStatus(status);
+        log.info("Order status updated successfully for orderId: {}", orderId);
     }
 
     private User getUserEntity(UUID loggedUserId){
