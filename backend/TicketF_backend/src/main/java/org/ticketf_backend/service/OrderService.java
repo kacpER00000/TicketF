@@ -6,11 +6,10 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.ticketf_backend.dto.OrderDTO;
-import org.ticketf_backend.model.EventSeat;
-import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.model.Order;
 import org.ticketf_backend.model.User;
-import org.ticketf_backend.repository.EventSeatRepository;
+import org.ticketf_backend.redis.CartItemRedisModel;
+import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.repository.UserRepository;
 
@@ -26,7 +25,6 @@ import java.util.UUID;
 public class OrderService {
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
-    private final EventSeatRepository eventSeatRepository;
     private final RedisTemplate<String, Object> redisTemplate;
 
     @Transactional
@@ -52,7 +50,7 @@ public class OrderService {
         Order savedOrder=orderRepository.save(order);
         log.info("Order created successfully with ID: {}, amount: {}", savedOrder.getOrderId(), totalAmount);
         redisTemplate.expire(loggedUserCartKey, Duration.ofSeconds(300));
-        updateTimer(cart.getEventId(),cart.getReservedSeats());
+        updateTimer(cart.getEventId(), cart.getItems());
         return new OrderDTO(savedOrder.getOrderId());
     }
 
@@ -76,10 +74,10 @@ public class OrderService {
         return userRepository.findById(loggedUserId).orElseThrow(() -> new NoSuchElementException("User with this id don't exist"));
     }
 
-    private void updateTimer(Long eventId, List<Long> seats) {
-        List<EventSeat> eventSeats = eventSeatRepository.findAllById(seats);
-        for (EventSeat eventSeat : eventSeats) {
-            String oldLockKey = "lock:event:" + eventId + ":seat:" + eventSeat.getSeat().getSeatId();
+    private void updateTimer(Long eventId, List<CartItemRedisModel> items) {
+        if (items == null) return;
+        for (CartItemRedisModel item : items) {
+            String oldLockKey = "lock:event:" + eventId + ":seat:" + item.getSeatId();
             redisTemplate.expire(oldLockKey, Duration.ofSeconds(300));
         }
     }

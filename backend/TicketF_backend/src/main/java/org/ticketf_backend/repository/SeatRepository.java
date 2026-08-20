@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import org.ticketf_backend.model.Seat;
 
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -25,7 +26,7 @@ public interface SeatRepository extends JpaRepository<Seat, Long> {
     @EntityGraph(attributePaths = {"location.city"})
     List<Seat> findByLocation_LocationIdAndSectorAndRowNumberAndSeatNumberIn(Long locationId, String sector, Integer rowNumber, List<Integer> seatNumbers);
 
-    boolean existsByLocation_LocationIdAndSectorAndRowNumberAndSeatNumber(Long locationId, String sector, Integer rowNumber, Integer seatNumber);
+    boolean existsByLocation_LocationIdAndSectorAndRowNumberAndSeatNumberIn(Long locationLocationId, String sector, Integer rowNumber, Collection<Integer> seatNumbers);
 
     @Modifying
     @Transactional

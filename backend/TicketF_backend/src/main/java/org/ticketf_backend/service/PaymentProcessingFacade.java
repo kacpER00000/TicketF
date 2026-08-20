@@ -42,8 +42,8 @@ public class PaymentProcessingFacade {
         orderService.changeOrderStatus(orderId, "PAID");
         
         List<Ticket> tickets = new ArrayList<>();
-        if (cart.getReservedSeats() != null) {
-            List<EventSeat> eventSeats = eventSeatRepository.findAllById(cart.getReservedSeats());
+        if (cart.getItems() != null && !cart.getItems().isEmpty()) {
+            List<EventSeat> eventSeats = eventSeatRepository.findAllById(cart.getEventSeatIds());
 
             for (EventSeat eventSeat : eventSeats) {
                 if ("UNAVAILABLE".equals(eventSeat.getStatus())) {

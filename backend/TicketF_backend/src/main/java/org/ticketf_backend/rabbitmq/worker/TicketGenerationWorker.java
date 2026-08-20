@@ -7,11 +7,10 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.ticketf_backend.config.RabbitMQConfig;
 import org.ticketf_backend.dto.UserDTO;
-import org.ticketf_backend.model.EventSeat;
-import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.model.Ticket;
 import org.ticketf_backend.rabbitmq.message.PaymentMessage;
-import org.ticketf_backend.repository.EventSeatRepository;
+import org.ticketf_backend.redis.CartItemRedisModel;
+import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.service.*;
 
 import java.time.Duration;
@@ -25,7 +24,6 @@ public class TicketGenerationWorker {
     private final PaymentProcessingFacade paymentProcessingFacade;
     private final EmailService emailService;
     private final UserService userService;
-    private final EventSeatRepository eventSeatRepository;
     private final RedisTemplate<String, Object> redisTemplate;
     
     @RabbitListener(queues = RabbitMQConfig.PAYMENT_QUEUE)
@@ -51,11 +49,10 @@ public class TicketGenerationWorker {
                     cart
             );
             log.info("Generated {} tickets for orderId: {}", tickets.size(), message.getOrderId());
-            if (cart != null && cart.getReservedSeats() != null) {
-                List<EventSeat> eventSeats = eventSeatRepository.findAllById(cart.getReservedSeats());
+            if (cart != null && cart.getItems() != null) {
                 List<String> keysToDelete = new ArrayList<>();
-                for (EventSeat eventSeat: eventSeats){
-                    keysToDelete.add("lock:event:" + cart.getEventId() + ":seat:" + eventSeat.getSeat().getSeatId());
+                for (CartItemRedisModel item : cart.getItems()) {
+                    keysToDelete.add("lock:event:" + cart.getEventId() + ":seat:" + item.getSeatId());
                 }
                 keysToDelete.add(cartKey);
                 redisTemplate.delete(keysToDelete);

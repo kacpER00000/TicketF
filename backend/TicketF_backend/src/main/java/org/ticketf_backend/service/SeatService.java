@@ -73,13 +73,12 @@ public class SeatService {
 
         List<Seat> seatsToSave = new ArrayList<>();
 
-        for (Integer seatNumber : request.getSeatNumbers()) {
-            if (seatRepository.existsByLocation_LocationIdAndSectorAndRowNumberAndSeatNumber(
-                    request.getLocationId(), request.getSector(), request.getRowNumber(), seatNumber)) {
-                throw new IllegalArgumentException("Seat " + seatNumber + " in row " + request.getRowNumber() +
-                        " and sector " + request.getSector() + " already exists in this location.");
-            }
+        if (seatRepository.existsByLocation_LocationIdAndSectorAndRowNumberAndSeatNumberIn(
+                request.getLocationId(), request.getSector(), request.getRowNumber(), request.getSeatNumbers())) {
+            throw new IllegalArgumentException("Seat already exists in this location.");
+        }
 
+        for (Integer seatNumber : request.getSeatNumbers()) {
             Seat seat = new Seat();
             seat.setLocation(location);
             seat.setSector(request.getSector());

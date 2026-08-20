@@ -1,14 +1,18 @@
 package org.ticketf_backend.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.script.RedisScript;
+import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.stereotype.Service;
 import org.ticketf_backend.dto.*;
 import org.ticketf_backend.event.SeatLockedEvent;
 import org.ticketf_backend.event.SeatUnlockedEvent;
 import org.ticketf_backend.model.*;
+import org.ticketf_backend.redis.CartItemRedisModel;
 import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.repository.EventRepository;
 import org.ticketf_backend.repository.EventSeatRepository;
@@ -16,11 +20,7 @@ import org.ticketf_backend.request.AddToCartRequest;
 import org.ticketf_backend.status.EventStatus;
 
 import java.math.BigDecimal;
-import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.UUID;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -29,6 +29,9 @@ public class CartService {
     private final RedisTemplate<String, Object> redisTemplate;
     private final EventSeatRepository eventSeatRepository;
     private final EventRepository eventRepository;
+    private final RedisScript<String> addToCartScript;
+    private final RedisScript<String> removeFromCartScript;
+    private final ObjectMapper objectMapper;
     private final ApplicationEventPublisher publisher;
 
     public CartDTO getCart(UUID loggedUserId) {
@@ -50,85 +53,67 @@ public class CartService {
             log.warn("Attempt to add seats to non-published event: {}", eventId);
             throw new IllegalStateException("Event is not published");
         }
-        List<Long> eventSeatIds = addToCartRequest.getEventSeatsIds();
+        List<Long> eventSeatIds = addToCartRequest.getEventSeatsIds().stream().sorted().toList();
         List<EventSeat> seats = eventSeatRepository.findAllById(eventSeatIds);
-        BigDecimal newItemsAmount = BigDecimal.ZERO;
-        List<String> lockedKeys = new ArrayList<>();
-
-        try {
-            for (EventSeat eventSeat : seats) {
-                if ("SOLD".equals(eventSeat.getStatus()) || "RESERVED".equals(eventSeat.getStatus())) {
-                    log.warn("Seat {} is already {}", eventSeat.getId(), eventSeat.getStatus());
-                    throw new IllegalStateException("Seat is already reserved");
-                }
-
-                Seat s = eventSeat.getSeat();
-                Long seatId = s.getSeatId();
-                String lockKey = "lock:event:" + eventId + ":seat:" + seatId;
-
-                Boolean acquired = redisTemplate.opsForValue().setIfAbsent(lockKey, true, Duration.ofSeconds(300));
-
-                if (Boolean.FALSE.equals(acquired)) {
-                    log.warn("Failed to acquire lock for seatId: {}, eventId: {}", seatId, eventId);
-                    throw new IllegalStateException("Seat " + seatId + " is unavailable");
-                }
-
-                lockedKeys.add(lockKey);
-                newItemsAmount = newItemsAmount.add(eventSeat.getPrice());
+        List<CartItemRedisModel> cartItems = new ArrayList<>();
+        String cartKey =  "cart:" + loggedUserId;
+        BigDecimal totalPrice = BigDecimal.ZERO;
+        for (EventSeat eventSeat : seats) {
+            if ("SOLD".equals(eventSeat.getStatus()) || "RESERVED".equals(eventSeat.getStatus())) {
+                log.warn("Seat {} is already {}", eventSeat.getId(), eventSeat.getStatus());
+                throw new IllegalStateException("Seat is already reserved");
             }
-
+            cartItems.add(new CartItemRedisModel(
+                    eventSeat.getId(),
+                    eventSeat.getSeat().getSeatId()
+            ));
+            totalPrice = totalPrice.add(eventSeat.getPrice());
+        }
+        try{
+            String cartItemsJson = objectMapper.writeValueAsString(cartItems);
+            redisTemplate.execute(
+                    addToCartScript,
+                    RedisSerializer.string(),
+                    RedisSerializer.string(),
+                    Collections.singletonList(cartKey),
+                    cartItemsJson,
+                    totalPrice.toString(),
+                    eventId.toString(),
+                    loggedUserId.toString()
+            );
             for (EventSeat eventSeat : seats) {
                 publisher.publishEvent(new SeatLockedEvent(eventId, eventSeat.getSeat().getSeatId()));
             }
-            String cartKey = "cart:" + loggedUserId;
-            CartRedisModel cart = (CartRedisModel) redisTemplate.opsForValue().get(cartKey);
-
-            if (cart != null) {
-                cart.getReservedSeats().addAll(eventSeatIds);
-                cart.setTemporaryTotalAmount(cart.getTemporaryTotalAmount().add(newItemsAmount));
-                updateTimer(eventId, cart.getReservedSeats());
-            } else {
-                cart = new CartRedisModel(eventId, new ArrayList<>(eventSeatIds), newItemsAmount);
-            }
-            redisTemplate.opsForValue().set(cartKey, cart, Duration.ofSeconds(300));
             log.info("Successfully updated cart for user: {}", loggedUserId);
-
         } catch (Exception e) {
-            log.error("Failed to add seats to cart for user: {}. Releasing locked keys.", loggedUserId, e);
-            if (!lockedKeys.isEmpty()) {
-                redisTemplate.delete(lockedKeys);
-            }
-            throw e;
+            log.warn("Redis Lua add to cart script rejected the transaction: {}", e.getMessage());
+            throw new IllegalStateException(e.getMessage());
         }
     }
 
     public void removeSeat(Long eventId, Long eventSeatId, UUID loggedUserId) {
         log.info("Removing seat: {} from event: {} for user: {}", eventSeatId, eventId, loggedUserId);
         String cartKey = "cart:" + loggedUserId;
-        CartRedisModel cart = (CartRedisModel) redisTemplate.opsForValue().get(cartKey);
-        if (cart == null) {
-            log.warn("Cannot remove seat. Cart is empty for user: {}", loggedUserId);
-            throw new IllegalArgumentException("Your cart is empty.");
-        }
         EventSeat eventSeat = eventSeatRepository.findById(eventSeatId)
                 .orElseThrow(() -> new NoSuchElementException("Seat is not available in this event"));
 
         Long seatId = eventSeat.getSeat().getSeatId();
-        String lockKey = "lock:event:" + eventId + ":seat:" + seatId;
-
-        redisTemplate.delete(lockKey);
-        cart.getReservedSeats().remove(Long.valueOf(eventSeatId));
-        cart.setTemporaryTotalAmount(cart.getTemporaryTotalAmount().subtract(eventSeat.getPrice()));
-
-        publisher.publishEvent(new SeatUnlockedEvent(eventId, seatId));
-
-        if (cart.getReservedSeats().isEmpty()) {
-            redisTemplate.delete(cartKey);
-            log.info("Cart is now empty and deleted for user: {}", loggedUserId);
-        } else {
-            updateTimer(eventId, cart.getReservedSeats());
-            redisTemplate.opsForValue().set(cartKey, cart, Duration.ofSeconds(300));
-            log.info("Seat removed from cart for user: {}", loggedUserId);
+        try{
+            redisTemplate.execute(
+                    removeFromCartScript,
+                    RedisSerializer.string(),
+                    RedisSerializer.string(),
+                    Collections.singletonList(cartKey),
+                    eventSeatId.toString(),
+                    seatId.toString(),
+                    eventSeat.getPrice().toString(),
+                    eventId.toString(),
+                    loggedUserId.toString()
+            );
+            publisher.publishEvent(new SeatUnlockedEvent(eventId, seatId));
+        } catch (Exception e) {
+            log.warn("Redis Lua remove from cart script rejected the transaction: {}", e.getMessage());
+            throw new IllegalStateException(e.getMessage());
         }
     }
 
@@ -141,7 +126,7 @@ public class CartService {
         List<SeatSummaryDTO> seats = new ArrayList<>();
         BigDecimal totalPrice = BigDecimal.ZERO;
 
-        List<EventSeat> eventSeats = eventSeatRepository.findAllById(cart.getReservedSeats());
+        List<EventSeat> eventSeats = eventSeatRepository.findAllById(cart.getEventSeatIds());
 
         for (EventSeat eventSeat : eventSeats) {
             BigDecimal price = eventSeat.getPrice();
@@ -196,13 +181,5 @@ public class CartService {
                 location.getImgId(),
                 location.getImgUrl()
         );
-    }
-
-    private void updateTimer(Long eventId, List<Long> seats) {
-        List<EventSeat> eventSeats = eventSeatRepository.findAllById(seats);
-        for (EventSeat eventSeat : eventSeats) {
-            String oldLockKey = "lock:event:" + eventId + ":seat:" + eventSeat.getSeat().getSeatId();
-            redisTemplate.expire(oldLockKey, Duration.ofSeconds(300));
-        }
     }
 }
