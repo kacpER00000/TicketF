@@ -1,20 +1,28 @@
 package org.ticketf_backend.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.ticketf_backend.dto.OrderDTO;
+import org.ticketf_backend.model.EventSeat;
 import org.ticketf_backend.model.Order;
+import org.ticketf_backend.model.OrderItem;
 import org.ticketf_backend.model.User;
 import org.ticketf_backend.redis.CartItemRedisModel;
 import org.ticketf_backend.redis.CartRedisModel;
+import org.ticketf_backend.repository.EventSeatRepository;
+import org.ticketf_backend.repository.OrderItemRepository;
 import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.repository.UserRepository;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
@@ -24,21 +32,27 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class OrderService {
     private final OrderRepository orderRepository;
+    private final OrderItemRepository orderItemRepository;
+    private final EventSeatRepository eventSeatRepository;
     private final UserRepository userRepository;
-    private final RedisTemplate<String, Object> redisTemplate;
+    private final ObjectMapper objectMapper;
+    private final StringRedisTemplate stringRedisTemplate;
 
     @Transactional
     public OrderDTO createOrder(UUID loggedUserId){
         log.info("Creating order for user: {}", loggedUserId);
         String loggedUserCartKey = "cart:" + loggedUserId;
-        if(!redisTemplate.hasKey(loggedUserCartKey)){
-            log.warn("Cannot create order. Cart does not exist in Redis for user: {}", loggedUserId);
-            throw new IllegalStateException("Cart is empty.");
+        String cartJson = stringRedisTemplate.opsForValue().get(loggedUserCartKey);
+        if (cartJson == null) {
+            throw new IllegalStateException("Cart is empty");
         }
-        CartRedisModel cart = (CartRedisModel) redisTemplate.opsForValue().get(loggedUserCartKey);
-        if(cart==null){
-            log.warn("Cannot create order. Cart object is null for user: {}", loggedUserId);
-            throw new IllegalStateException("Cart is empty.");
+
+        CartRedisModel cart;
+        try {
+            cart = objectMapper.readValue(cartJson, CartRedisModel.class);
+        } catch (JsonProcessingException e) {
+            log.error("Failed to serialize cart", e);
+            throw new RuntimeException("Internal server error");
         }
         BigDecimal totalAmount = cart.getTemporaryTotalAmount();
         User loggedUser = getUserEntity(loggedUserId);
@@ -48,8 +62,17 @@ public class OrderService {
         order.setStatus("PENDING");
         loggedUser.addOrder(order);
         Order savedOrder=orderRepository.save(order);
+        List<Long> eventSeatIds = cart.getEventSeatIds();
+        List<EventSeat> eventSeats = eventSeatRepository.findAllById(eventSeatIds);
+        List<OrderItem> orderItems = new ArrayList<>();
+        for(EventSeat eventSeat : eventSeats){
+            orderItems.add(
+                    new OrderItem(order, eventSeat)
+            );
+        }
+        orderItemRepository.saveAll(orderItems);
         log.info("Order created successfully with ID: {}, amount: {}", savedOrder.getOrderId(), totalAmount);
-        redisTemplate.expire(loggedUserCartKey, Duration.ofSeconds(300));
+        stringRedisTemplate.delete(loggedUserCartKey);
         updateTimer(cart.getEventId(), cart.getItems());
         return new OrderDTO(savedOrder.getOrderId());
     }
@@ -78,7 +101,7 @@ public class OrderService {
         if (items == null) return;
         for (CartItemRedisModel item : items) {
             String oldLockKey = "lock:event:" + eventId + ":seat:" + item.getSeatId();
-            redisTemplate.expire(oldLockKey, Duration.ofSeconds(300));
+            stringRedisTemplate.expire(oldLockKey, Duration.ofSeconds(300));
         }
     }
 }

@@ -1,5 +1,6 @@
 package org.ticketf_backend.rabbitmq.worker;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -7,25 +8,29 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.ticketf_backend.config.RabbitMQConfig;
 import org.ticketf_backend.dto.UserDTO;
-import org.ticketf_backend.model.Ticket;
+import org.ticketf_backend.model.*;
 import org.ticketf_backend.rabbitmq.message.PaymentMessage;
+import org.ticketf_backend.rabbitmq.publisher.EmailEventPublisher;
 import org.ticketf_backend.redis.CartItemRedisModel;
 import org.ticketf_backend.redis.CartRedisModel;
+import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.service.*;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class TicketGenerationWorker {
     private final PaymentProcessingFacade paymentProcessingFacade;
-    private final EmailService emailService;
-    private final UserService userService;
+    private final OrderRepository orderRepository;
+    private final EmailEventPublisher emailEventPublisher;
     private final RedisTemplate<String, Object> redisTemplate;
-    
+
+    @Transactional
     @RabbitListener(queues = RabbitMQConfig.PAYMENT_QUEUE)
     public void handlePaymentSuccess(PaymentMessage message) {
         log.info("Received PaymentMessage for orderId: {}, paymentId: {}, stripeEventId: {}",
@@ -39,30 +44,27 @@ public class TicketGenerationWorker {
             return;
         }
         try{
-            String cartKey = "cart:"+message.getUserId();
-            CartRedisModel cart = (CartRedisModel) redisTemplate.opsForValue().get(cartKey);
-            log.info("Processing payment success for userId: {}, cart found: {}", message.getUserId(), cart != null);
+            Order order = orderRepository.findByIdWithItems(message.getOrderId()).orElseThrow(() -> new NoSuchElementException("Order not found"));
+            log.info("Processing payment success for userId: {}", message.getUserId());
             List<Ticket> tickets = paymentProcessingFacade.processPaymentSuccess(
-                    message.getPaymentId(), 
-                    message.getOrderId(), 
-                    message.getUserId(), 
-                    cart
+                    message.getPaymentId(),
+                    message.getOrderId(),
+                    message.getUserId(),
+                    message.getEventId()
+
             );
             log.info("Generated {} tickets for orderId: {}", tickets.size(), message.getOrderId());
-            if (cart != null && cart.getItems() != null) {
+            List<OrderItem> orderItems = order.getOrderItems();
+            List<EventSeat> eventSeats = orderItems.stream().map(OrderItem::getEventSeat).toList();
+            if (!eventSeats.isEmpty()) {
                 List<String> keysToDelete = new ArrayList<>();
-                for (CartItemRedisModel item : cart.getItems()) {
-                    keysToDelete.add("lock:event:" + cart.getEventId() + ":seat:" + item.getSeatId());
+                for (EventSeat eventSeat : eventSeats) {
+                    keysToDelete.add("lock:event:" + eventSeat.getEvent().getEventId() + ":seat:" + eventSeat.getSeat().getSeatId());
                 }
-                keysToDelete.add(cartKey);
                 redisTemplate.delete(keysToDelete);
-                log.info("Cleared seat locks and cart in Redis for userId: {}", message.getUserId());
             }
-            redisTemplate.delete(cartKey);
-            
-            UserDTO user = userService.getUserById(message.getUserId());
-            emailService.sendTicketEmail(user.getEmail(), tickets);
-            log.info("Sent ticket email to: {}", user.getEmail());
+            emailEventPublisher.sendEmailEvent(order.getOrderId());
+
         } catch (Exception e) {
             log.error("Error processing payment success message for orderId: {}", message.getOrderId(), e);
             redisTemplate.delete(idempotencyKey);

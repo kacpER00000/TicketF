@@ -47,6 +47,11 @@ public class EventSeat {
     @Getter
     private List<Ticket> tickets;
 
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, mappedBy = "eventSeat")
+    @JsonIgnore
+    @Getter
+    private List<OrderItem> orderItems;
+
     EventSeat(Event event, Seat seat, String status, BigDecimal price) {
         this.event = event;
         this.seat = seat;

@@ -1,10 +1,11 @@
 package org.ticketf_backend.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.stereotype.Service;
@@ -26,7 +27,7 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class CartService {
-    private final RedisTemplate<String, Object> redisTemplate;
+    private final StringRedisTemplate stringRedisTemplate;
     private final EventSeatRepository eventSeatRepository;
     private final EventRepository eventRepository;
     private final RedisScript<String> addToCartScript;
@@ -36,11 +37,17 @@ public class CartService {
 
     public CartDTO getCart(UUID loggedUserId) {
         log.info("Fetching cart for user: {}", loggedUserId);
-        String cartKey = "cart:" + loggedUserId;
-        CartRedisModel cart = (CartRedisModel) redisTemplate.opsForValue().get(cartKey);
-        if (cart == null) {
-            log.warn("Cart is empty for user: {}", loggedUserId);
-            throw new NoSuchElementException("Cart is empty");
+        String loggedUserCartKey = "cart:" + loggedUserId;
+        String cartJson = stringRedisTemplate.opsForValue().get(loggedUserCartKey);
+        if (cartJson == null) {
+            throw new IllegalStateException("Cart is empty");
+        }
+        CartRedisModel cart;
+        try {
+            cart = objectMapper.readValue(cartJson, CartRedisModel.class);
+        } catch (JsonProcessingException e) {
+            log.error("Failed to serialize cart", e);
+            throw new RuntimeException("Internal server error");
         }
         return mapToDTO(cart);
     }
@@ -71,7 +78,7 @@ public class CartService {
         }
         try{
             String cartItemsJson = objectMapper.writeValueAsString(cartItems);
-            redisTemplate.execute(
+            stringRedisTemplate.execute(
                     addToCartScript,
                     RedisSerializer.string(),
                     RedisSerializer.string(),
@@ -99,7 +106,7 @@ public class CartService {
 
         Long seatId = eventSeat.getSeat().getSeatId();
         try{
-            redisTemplate.execute(
+            stringRedisTemplate.execute(
                     removeFromCartScript,
                     RedisSerializer.string(),
                     RedisSerializer.string(),

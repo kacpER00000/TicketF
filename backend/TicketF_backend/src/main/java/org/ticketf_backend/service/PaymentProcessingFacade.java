@@ -6,12 +6,11 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.ticketf_backend.event.SeatLockedEvent;
-import org.ticketf_backend.model.Event;
-import org.ticketf_backend.model.EventSeat;
+import org.ticketf_backend.model.*;
 import org.ticketf_backend.redis.CartRedisModel;
-import org.ticketf_backend.model.Ticket;
 import org.ticketf_backend.repository.EventRepository;
 import org.ticketf_backend.repository.EventSeatRepository;
+import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.status.EventStatus;
 
 import java.util.ArrayList;
@@ -24,26 +23,27 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PaymentProcessingFacade {
     private final PaymentService paymentService;
-    private final OrderService orderService;
-    private final EventSeatRepository eventSeatRepository;
+    private final OrderRepository orderRepository;
     private final EventRepository eventRepository;
     private final TicketService ticketService;
     private final ApplicationEventPublisher publisher;
 
     @Transactional
-    public List<Ticket> processPaymentSuccess(UUID paymentId, UUID orderId, UUID userId, CartRedisModel cart) {
+    public List<Ticket> processPaymentSuccess(UUID paymentId, UUID orderId, UUID userId, Long eventId) {
         log.info("Processing payment success facade for paymentId: {}, orderId: {}, userId: {}", paymentId, orderId, userId);
-        Event event = eventRepository.findById(cart.getEventId()).orElseThrow(() -> new NoSuchElementException("Event not found"));
+        Order order =  orderRepository.findByIdWithItems(orderId).orElseThrow(() -> new NoSuchElementException("Order not found"));
+        Event event = eventRepository.findById(eventId).orElseThrow(() -> new NoSuchElementException("Event not found"));
         if(!event.getEventStatus().equals(EventStatus.PUBLISHED)){
-            log.warn("Event {} is not in PUBLISHED status during payment processing", cart.getEventId());
+            log.warn("Event {} is not in PUBLISHED status during payment processing", eventId);
             throw new IllegalStateException("Event is not published");
         }
         paymentService.changePaymentStatus(paymentId, "PAID");
-        orderService.changeOrderStatus(orderId, "PAID");
+        order.setStatus("PAID");
         
         List<Ticket> tickets = new ArrayList<>();
-        if (cart.getItems() != null && !cart.getItems().isEmpty()) {
-            List<EventSeat> eventSeats = eventSeatRepository.findAllById(cart.getEventSeatIds());
+        List<OrderItem> orderItems = order.getOrderItems();
+        if (!orderItems.isEmpty()) {
+            List<EventSeat> eventSeats = orderItems.stream().map(OrderItem::getEventSeat).toList();
 
             for (EventSeat eventSeat : eventSeats) {
                 if ("UNAVAILABLE".equals(eventSeat.getStatus())) {
@@ -53,7 +53,7 @@ public class PaymentProcessingFacade {
                 eventSeat.setStatus("SOLD");
                 Long seatId = eventSeat.getSeat().getSeatId();
                 tickets.add(ticketService.createTicket(userId, orderId, eventSeat.getId()));
-                publisher.publishEvent(new SeatLockedEvent(cart.getEventId(), seatId));
+                publisher.publishEvent(new SeatLockedEvent(eventId, seatId));
             }
         }
         log.info("Payment success processing completed. Created {} tickets.", tickets.size());

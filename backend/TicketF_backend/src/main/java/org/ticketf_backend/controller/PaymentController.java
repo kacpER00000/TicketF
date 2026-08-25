@@ -34,7 +34,7 @@ public class PaymentController {
     @PostMapping
     public ResponseEntity<PaymentTokenDTO> createPaymentIntent(@RequestBody PaymentIntentRequest paymentIntentRequest, @AuthenticationPrincipal CustomUserDetails loggedUser) throws StripeException {
         log.info("Creating PaymentIntent for orderId: {}, userId: {}", paymentIntentRequest.getOrderId(), loggedUser.getUserId());
-        return ResponseEntity.ok(paymentService.createPaymentIntent(paymentIntentRequest.getOrderId(), loggedUser.getUserId()));
+        return ResponseEntity.ok(paymentService.createPaymentIntent(paymentIntentRequest.getOrderId(), loggedUser.getUserId(), paymentIntentRequest.getEventId()));
     }
 
     @PostMapping("/webhook")
@@ -59,10 +59,12 @@ public class PaymentController {
                 UUID orderId = UUID.fromString(orderIdString);
                 String userIdString = intent.getMetadata().get("userId");
                 UUID userId = UUID.fromString(userIdString);
+                String eventIdString = intent.getMetadata().get("eventId");
+                Long eventId = Long.parseLong(eventIdString);
                 String stripeEventId = intent.getId();
                 if("payment_intent.succeeded".equals(paymentIntentType)) {
                     log.info("Payment succeeded for paymentId: {}, orderId: {}. Publishing RabbitMQ event.", paymentId, orderId);
-                    paymentEventPublisher.sendPaymentEvent(orderId,paymentId,stripeEventId,userId);
+                    paymentEventPublisher.sendPaymentEvent(orderId,paymentId,stripeEventId,userId,eventId);
                 } else if("payment_intent.cancelled".equals(paymentIntentType)) {
                     log.info("Payment cancelled for paymentId: {}", paymentId);
                     paymentService.changePaymentStatus(paymentId, "CANCELED");

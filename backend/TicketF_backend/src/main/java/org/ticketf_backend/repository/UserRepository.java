@@ -13,6 +13,6 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     boolean existsByEmail(String email);
     Optional<User> findByEmail(String email);
     @Override
-    @EntityGraph(attributePaths = {"organizer"})
+    @EntityGraph(attributePaths = {"organizerProfile"})
     Optional<User> findById(UUID id);
 }
