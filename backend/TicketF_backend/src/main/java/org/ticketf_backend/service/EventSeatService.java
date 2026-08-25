@@ -151,11 +151,17 @@ public class EventSeatService {
     }
 
     private List<EventSeatDTO> deleteSeatsFromEvent(Event event, List<EventSeat> eventSeatsToDelete) {
+        if (eventSeatsToDelete == null || eventSeatsToDelete.isEmpty()) {
+            return Collections.emptyList();
+        }
         List<Long> eventSeatIdsToDelete = eventSeatsToDelete.stream().map(EventSeat::getId).toList();
         eventSeatRepository.markAsUnavailableByIdIn(eventSeatIdsToDelete);
         List<EventSeat> eventSeats = event.getEventSeats();
-        eventSeats.removeAll(eventSeatsToDelete);
-        return eventSeats.stream().map(es -> mapEventSeatToDTO(es, "FREE")).toList();
+        if (eventSeats != null) {
+            eventSeats.removeAll(eventSeatsToDelete);
+            return eventSeats.stream().map(es -> mapEventSeatToDTO(es, es.getStatus())).toList();
+        }
+        return Collections.emptyList();
     }
 
     private EventSeatDTO mapEventSeatToDTO(EventSeat eventSeat, String dynamicStatus) {

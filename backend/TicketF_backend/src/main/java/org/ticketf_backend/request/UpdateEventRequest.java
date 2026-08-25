@@ -1,12 +1,13 @@
 package org.ticketf_backend.request;
 
-import jakarta.validation.constraints.FutureOrPresent;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.time.LocalDateTime;
 
 @Data
 public class UpdateEventRequest {
+    @NotNull(message = "Event ID cannot be null")
     private Long eventId;
     private String name;
     @FutureOrPresent

@@ -5,12 +5,12 @@ import com.stripe.exception.StripeException;
 import com.stripe.model.Event;
 import com.stripe.model.PaymentIntent;
 import com.stripe.net.Webhook;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.ticketf_backend.details.CustomUserDetails;
@@ -19,6 +19,7 @@ import org.ticketf_backend.rabbitmq.publisher.PaymentEventPublisher;
 import org.ticketf_backend.request.PaymentIntentRequest;
 import org.ticketf_backend.service.PaymentService;
 
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -32,7 +33,7 @@ public class PaymentController {
     private final PaymentEventPublisher paymentEventPublisher;
 
     @PostMapping
-    public ResponseEntity<PaymentTokenDTO> createPaymentIntent(@RequestBody PaymentIntentRequest paymentIntentRequest, @AuthenticationPrincipal CustomUserDetails loggedUser) throws StripeException {
+    public ResponseEntity<PaymentTokenDTO> createPaymentIntent(@Valid @RequestBody PaymentIntentRequest paymentIntentRequest, @AuthenticationPrincipal CustomUserDetails loggedUser) throws StripeException {
         log.info("Creating PaymentIntent for orderId: {}, userId: {}", paymentIntentRequest.getOrderId(), loggedUser.getUserId());
         return ResponseEntity.ok(paymentService.createPaymentIntent(paymentIntentRequest.getOrderId(), loggedUser.getUserId()));
     }
@@ -53,13 +54,22 @@ public class PaymentController {
                     log.error("Stripe event deserialized PaymentIntent object is null");
                     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
                 }
-                String paymentIdString = intent.getMetadata().get("paymentId");
+
+                Map<String, String> metadata = intent.getMetadata();
+                String paymentIdString = metadata != null ? metadata.get("paymentId") : null;
+                String orderIdString = metadata != null ? metadata.get("orderId") : null;
+                String userIdString = metadata != null ? metadata.get("userId") : null;
+
+                if (paymentIdString == null || orderIdString == null || userIdString == null) {
+                    log.warn("Stripe webhook event missing required metadata: paymentId, orderId, or userId");
+                    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Missing required metadata in webhook event");
+                }
+
                 UUID paymentId = UUID.fromString(paymentIdString);
-                String orderIdString = intent.getMetadata().get("orderId");
                 UUID orderId = UUID.fromString(orderIdString);
-                String userIdString = intent.getMetadata().get("userId");
                 UUID userId = UUID.fromString(userIdString);
                 String stripeEventId = intent.getId();
+
                 if("payment_intent.succeeded".equals(paymentIntentType)) {
                     log.info("Payment succeeded for paymentId: {}, orderId: {}. Publishing RabbitMQ event.", paymentId, orderId);
                     paymentEventPublisher.sendPaymentEvent(orderId,paymentId,stripeEventId,userId);

@@ -36,7 +36,7 @@ public class CityController {
 
     @PatchMapping
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    public ResponseEntity<CityDTO> updateCity(@RequestBody UpdateCityRequest cityRequest){
+    public ResponseEntity<CityDTO> updateCity(@RequestBody @Valid UpdateCityRequest cityRequest){
         return ResponseEntity.ok(cityService.updateCity(cityRequest));
     }
 }

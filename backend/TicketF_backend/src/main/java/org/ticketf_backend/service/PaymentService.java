@@ -15,6 +15,7 @@ import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.repository.PaymentRepository;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
@@ -43,7 +44,8 @@ public class PaymentService {
                         .setAmount(
                                 order.getTotalAmount()
                                         .multiply(BigDecimal.valueOf(100))
-                                        .longValueExact()
+                                        .setScale(0, RoundingMode.HALF_UP)
+                                        .longValue()
                         )
                         .setCurrency("pln")
                         .putMetadata("paymentId", String.valueOf(createdPayment.getPaymentId()))

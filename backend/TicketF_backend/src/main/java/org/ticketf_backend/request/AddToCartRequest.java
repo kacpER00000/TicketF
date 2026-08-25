@@ -1,12 +1,16 @@
 package org.ticketf_backend.request;
 
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
-import lombok.Getter;
 
 import java.util.List;
 
 @Data
 public class AddToCartRequest {
-    Long eventId;
-    List<Long> eventSeatsIds;
+    @NotNull(message = "Event ID cannot be null")
+    private Long eventId;
+
+    @NotEmpty(message = "Event seat IDs cannot be null or empty")
+    private List<Long> eventSeatsIds;
 }

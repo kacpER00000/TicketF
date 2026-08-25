@@ -1,5 +1,6 @@
 package org.ticketf_backend.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,7 +24,7 @@ public class CartController {
     }
 
     @PostMapping
-    public ResponseEntity<Void> addToCart(@RequestBody AddToCartRequest addToCartRequest, @AuthenticationPrincipal CustomUserDetails loggedUser) {
+    public ResponseEntity<Void> addToCart(@Valid @RequestBody AddToCartRequest addToCartRequest, @AuthenticationPrincipal CustomUserDetails loggedUser) {
         cartService.addSeats(addToCartRequest, loggedUser.getUserId());
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
