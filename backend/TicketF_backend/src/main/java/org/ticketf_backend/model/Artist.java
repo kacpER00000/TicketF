@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -46,7 +47,7 @@ public class Artist {
     @OneToMany(mappedBy = "artist", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JsonIgnore
     @Getter
-    private List<EventArtist> eventArtists;
+    private List<EventArtist> eventArtists = new ArrayList<>();
 
     @Column(name="img_url")
     @Getter
@@ -57,7 +58,7 @@ public class Artist {
     @Setter
     private String imgId;
 
-    Artist(String firstName, String lastName, LocalDate birthDate, String birthplace, String description) {
+    public Artist(String firstName, String lastName, LocalDate birthDate, String birthplace, String description) {
         this.firstName = firstName;
         this.lastName = lastName;
         this.birthDate = birthDate;
