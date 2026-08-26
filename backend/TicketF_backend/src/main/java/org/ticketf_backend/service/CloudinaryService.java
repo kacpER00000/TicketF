@@ -5,6 +5,7 @@ import com.cloudinary.SignatureAlgorithm;
 import com.cloudinary.utils.ObjectUtils;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.ticketf_backend.dto.CloudinaryDTO;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -14,12 +15,14 @@ import java.util.Map;
 @AllArgsConstructor
 public class CloudinaryService {
     private final Cloudinary cloudinary;
-    public String apiSignRequest(){
+    public CloudinaryDTO apiSignRequest(){
         Map<String, Object> paramsToSign = new HashMap<>();
         Long timestamp = System.currentTimeMillis() / 1000L;
         paramsToSign.put("timestamp", timestamp);
-        return cloudinary.apiSignRequest(paramsToSign, cloudinary.config.apiSecret,
-                SignatureAlgorithm.SHA256.ordinal());
+        return new CloudinaryDTO(
+                cloudinary.apiSignRequest(paramsToSign, cloudinary.config.apiSecret,
+                SignatureAlgorithm.SHA256.ordinal())
+        );
     }
     public void deleteImage(String imageId){
         try{

@@ -10,6 +10,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.ticketf_backend.dto.CloudinaryDTO;
 
 import java.util.HashMap;
 
@@ -41,10 +42,10 @@ public class CloudinaryServiceTest {
         when(cloudinary.apiSignRequest(anyMap(), eq("test_api_secret"), anyInt()))
                 .thenReturn("signed_signature");
 
-        String signature = cloudinaryService.apiSignRequest();
+        CloudinaryDTO result = cloudinaryService.apiSignRequest();
 
-        assertNotNull(signature);
-        assertEquals("signed_signature", signature);
+        assertNotNull(result.getSignature());
+        assertEquals("signed_signature", result.getSignature());
     }
 
     @Test
