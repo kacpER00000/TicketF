@@ -2,6 +2,7 @@ package org.ticketf_backend.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -34,7 +35,7 @@ public class EventSeatController {
             @PathVariable Long eventId,
             @RequestBody @Valid AddAllSeatsToEvent addSeatsRequest,
             @AuthenticationPrincipal CustomUserDetails loggedUser) {
-        return ResponseEntity.ok(eventSeatService.addAllSeats(eventId, addSeatsRequest, loggedUser.getUserId()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventSeatService.addAllSeats(eventId, addSeatsRequest, loggedUser.getUserId()));
     }
 
     @PostMapping("/{eventId}/seats")
@@ -43,7 +44,7 @@ public class EventSeatController {
             @PathVariable Long eventId,
             @RequestBody @Valid AddSeatsBySectorToEvent addSeatsRequest,
             @AuthenticationPrincipal CustomUserDetails loggedUser) {
-        return ResponseEntity.ok(eventSeatService.addSeatsBySector(eventId, addSeatsRequest, loggedUser.getUserId()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventSeatService.addSeatsBySector(eventId, addSeatsRequest, loggedUser.getUserId()));
     }
 
     @PostMapping("/{eventId}/seats/row")
@@ -52,7 +53,7 @@ public class EventSeatController {
             @PathVariable Long eventId,
             @RequestBody @Valid AddSeatsBySectorAndRowNumberToEvent addSeatsRequest,
             @AuthenticationPrincipal CustomUserDetails loggedUser) {
-        return ResponseEntity.ok(eventSeatService.addSeatsByRowNumber(eventId, addSeatsRequest, loggedUser.getUserId()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventSeatService.addSeatsByRowNumber(eventId, addSeatsRequest, loggedUser.getUserId()));
     }
 
     @PostMapping("/{eventId}/seats/seat-numbers")
@@ -61,7 +62,7 @@ public class EventSeatController {
             @PathVariable Long eventId,
             @RequestBody @Valid AddSeatsBySeatNumbersToEvent addSeatsRequest,
             @AuthenticationPrincipal CustomUserDetails loggedUser) {
-        return ResponseEntity.ok(eventSeatService.addSeatsBySeatNumber(eventId, addSeatsRequest, loggedUser.getUserId()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventSeatService.addSeatsBySeatNumber(eventId, addSeatsRequest, loggedUser.getUserId()));
     }
 
     @DeleteMapping("/{eventId}/seats/all")
@@ -69,7 +70,7 @@ public class EventSeatController {
     public ResponseEntity<List<EventSeatDTO>> deleteAllSeats(
             @PathVariable Long eventId,
             @AuthenticationPrincipal CustomUserDetails loggedUser) {
-        return ResponseEntity.ok(eventSeatService.deleteAllSeats(eventId, loggedUser.getUserId()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventSeatService.deleteAllSeats(eventId, loggedUser.getUserId()));
     }
 
     @DeleteMapping("/{eventId}/seats/sector/{sector}")

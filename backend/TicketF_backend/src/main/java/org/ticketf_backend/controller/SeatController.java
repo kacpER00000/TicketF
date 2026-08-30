@@ -2,6 +2,7 @@ package org.ticketf_backend.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -35,7 +36,7 @@ public class SeatController {
     @PostMapping("/seats")
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<List<SeatDTO>> addSeats(@RequestBody @Valid AddSeatsRequest request) {
-        return ResponseEntity.ok(seatService.addSeats(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(seatService.addSeats(request));
     }
 
     @DeleteMapping("/seats")

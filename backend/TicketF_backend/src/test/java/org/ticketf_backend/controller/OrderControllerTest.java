@@ -1,0 +1,93 @@
+package org.ticketf_backend.controller;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.ticketf_backend.config.CustomAuthenticationEntryPoint;
+import org.ticketf_backend.config.OAuth2SuccessHandler;
+import org.ticketf_backend.config.SecurityConfig;
+import org.ticketf_backend.details.CustomUserDetails;
+import org.ticketf_backend.dto.OrderDTO;
+import org.ticketf_backend.filter.JwtAuthenticationFilter;
+import org.ticketf_backend.model.Role;
+import org.ticketf_backend.model.User;
+import org.ticketf_backend.service.JwtService;
+import org.ticketf_backend.service.OrderService;
+
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(OrderController.class)
+@Import(SecurityConfig.class)
+public class OrderControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private OrderService orderService;
+
+    @MockitoBean
+    private JwtService jwtService;
+
+    @MockitoBean
+    private AuthenticationProvider authenticationProvider;
+
+    @MockitoBean
+    private JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    @MockitoBean
+    private OAuth2SuccessHandler oAuth2SuccessHandler;
+
+    @MockitoBean
+    private CustomAuthenticationEntryPoint authenticationEntryPoint;
+
+    private CustomUserDetails mockUserDetails;
+    private UUID userId;
+
+    @BeforeEach
+    public void setup() throws Exception {
+        doAnswer(invocation -> {
+            HttpServletRequest request = invocation.getArgument(0);
+            HttpServletResponse response = invocation.getArgument(1);
+            FilterChain filterChain = invocation.getArgument(2);
+            filterChain.doFilter(request, response);
+            return null;
+        }).when(jwtAuthenticationFilter).doFilter(any(), any(), any());
+
+        userId = UUID.randomUUID();
+        User userEntity = new User("user@example.com", "pass", "John", "Doe");
+        userEntity.setUserId(userId);
+        userEntity.addRole(new Role("ROLE_USER"));
+        mockUserDetails = new CustomUserDetails(userEntity);
+    }
+
+    @Test
+    public void shouldCreateOrder() throws Exception {
+        UUID orderId = UUID.randomUUID();
+        OrderDTO orderDTO = new OrderDTO(orderId);
+
+        when(orderService.createOrder(userId)).thenReturn(orderDTO);
+
+        mockMvc.perform(post("/api/orders")
+                        .with(user(mockUserDetails)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.orderId").value(orderId.toString()));
+
+        verify(orderService, times(1)).createOrder(userId);
+    }
+}

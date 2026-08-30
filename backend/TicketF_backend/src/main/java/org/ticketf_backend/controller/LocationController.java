@@ -2,6 +2,7 @@ package org.ticketf_backend.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -38,7 +39,7 @@ public class LocationController {
     @PostMapping
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<LocationDTO> addLocation(@RequestBody @Valid AddLocationRequest locationRequest) {
-        return ResponseEntity.ok(locationService.addLocation(locationRequest));
+        return ResponseEntity.status(HttpStatus.CREATED).body(locationService.addLocation(locationRequest));
     }
 
     @PatchMapping
