@@ -15,9 +15,9 @@ import java.util.UUID;
 public class PaymentEventPublisher {
     private final RabbitTemplate rabbitTemplate;
 
-    public void sendPaymentEvent(UUID orderId, UUID paymentId, String eventStripeId, UUID userId) {
+    public void sendPaymentEvent(UUID orderId, UUID paymentId, String eventStripeId, UUID userId, Long eventId) {
         log.info("Publishing payment event to RabbitMQ for orderId: {}, paymentId: {}", orderId, paymentId);
-        PaymentMessage paymentMessage = new PaymentMessage(userId,orderId,paymentId,eventStripeId);
+        PaymentMessage paymentMessage = new PaymentMessage(userId,eventId,orderId,paymentId,eventStripeId);
         rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_NAME,RabbitMQConfig.ROUTING_KEY,paymentMessage);
     }
 }

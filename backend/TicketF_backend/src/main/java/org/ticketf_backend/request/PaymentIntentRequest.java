@@ -13,4 +13,5 @@ import java.util.UUID;
 public class PaymentIntentRequest {
     @NotNull(message = "Order ID cannot be null")
     private UUID orderId;
+    private Long eventId;
 }

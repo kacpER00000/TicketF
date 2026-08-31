@@ -50,6 +50,11 @@ public class Order {
     @Getter
     private List<Ticket> tickets;
 
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, mappedBy = "order")
+    @JsonIgnore
+    @Getter
+    private List<OrderItem> orderItems;
+
     public void addPayment(Payment payment) {
         this.payments.add(payment);
         payment.setOrder(this);
