@@ -6,15 +6,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.ticketf_backend.event.SeatLockedEvent;
-import org.ticketf_backend.model.Event;
-import org.ticketf_backend.model.EventSeat;
-import org.ticketf_backend.model.Seat;
-import org.ticketf_backend.model.Ticket;
-import org.ticketf_backend.redis.CartItemRedisModel;
-import org.ticketf_backend.redis.CartRedisModel;
+import org.ticketf_backend.model.*;
 import org.ticketf_backend.repository.EventRepository;
-import org.ticketf_backend.repository.EventSeatRepository;
+import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.status.EventStatus;
 
 import java.util.List;
@@ -33,10 +29,7 @@ public class PaymentProcessingFacadeTest {
     private PaymentService paymentService;
 
     @Mock
-    private OrderService orderService;
-
-    @Mock
-    private EventSeatRepository eventSeatRepository;
+    private OrderRepository orderRepository;
 
     @Mock
     private EventRepository eventRepository;
@@ -71,19 +64,39 @@ public class PaymentProcessingFacadeTest {
         eventSeat.setSeat(seat);
         eventSeat.setStatus("FREE");
 
+        Order order = new Order();
+        order.setOrderId(orderId);
+        order.setStatus("PENDING");
+        OrderItem orderItem = new OrderItem(order, eventSeat);
+        ReflectionTestUtils.setField(order, "orderItems", List.of(orderItem));
+
         Ticket ticket = new Ticket();
 
+        when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.of(order));
         when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
-        when(eventSeatRepository.findAllById(List.of(eventSeatId))).thenReturn(List.of(eventSeat));
         when(ticketService.createTicket(userId, orderId, eventSeatId)).thenReturn(ticket);
 
         List<Ticket> createdTickets = paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, eventId);
 
         assertEquals(1, createdTickets.size());
         assertEquals("SOLD", eventSeat.getStatus());
+        assertEquals("PAID", order.getStatus());
         verify(paymentService, times(1)).changePaymentStatus(paymentId, "PAID");
-        verify(orderService, times(1)).changeOrderStatus(orderId, "PAID");
         verify(publisher, times(1)).publishEvent(any(SeatLockedEvent.class));
+    }
+
+    @Test
+    public void shouldThrowExceptionWhenOrderNotFoundOnPaymentSuccess() {
+        UUID paymentId = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Long eventId = 1L;
+
+        when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.empty());
+
+        assertThrows(NoSuchElementException.class, () ->
+                paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, eventId)
+        );
     }
 
     @Test
@@ -93,9 +106,10 @@ public class PaymentProcessingFacadeTest {
         UUID userId = UUID.randomUUID();
         Long eventId = 99L;
 
-        CartRedisModel cart = new CartRedisModel();
-        cart.setEventId(eventId);
+        Order order = new Order();
+        order.setOrderId(orderId);
 
+        when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.of(order));
         when(eventRepository.findById(eventId)).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class, () ->
@@ -110,13 +124,14 @@ public class PaymentProcessingFacadeTest {
         UUID userId = UUID.randomUUID();
         Long eventId = 1L;
 
+        Order order = new Order();
+        order.setOrderId(orderId);
+
         Event event = new Event();
         event.setEventId(eventId);
         event.setEventStatus(EventStatus.DRAFT);
 
-        CartRedisModel cart = new CartRedisModel();
-        cart.setEventId(eventId);
-
+        when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.of(order));
         when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
 
         assertThrows(IllegalStateException.class, () ->
@@ -140,13 +155,13 @@ public class PaymentProcessingFacadeTest {
         eventSeat.setId(eventSeatId);
         eventSeat.setStatus("UNAVAILABLE");
 
-        CartItemRedisModel item = new CartItemRedisModel(eventSeatId, 10L);
-        CartRedisModel cart = new CartRedisModel();
-        cart.setEventId(eventId);
-        cart.setItems(List.of(item));
+        Order order = new Order();
+        order.setOrderId(orderId);
+        OrderItem orderItem = new OrderItem(order, eventSeat);
+        ReflectionTestUtils.setField(order, "orderItems", List.of(orderItem));
 
+        when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.of(order));
         when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
-        when(eventSeatRepository.findAllById(List.of(eventSeatId))).thenReturn(List.of(eventSeat));
 
         assertThrows(IllegalStateException.class, () ->
                 paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, eventId)

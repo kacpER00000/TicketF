@@ -1,11 +1,12 @@
 package org.ticketf_backend.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.ticketf_backend.dto.OrderDTO;
@@ -13,6 +14,8 @@ import org.ticketf_backend.model.Order;
 import org.ticketf_backend.model.User;
 import org.ticketf_backend.redis.CartItemRedisModel;
 import org.ticketf_backend.redis.CartRedisModel;
+import org.ticketf_backend.repository.EventSeatRepository;
+import org.ticketf_backend.repository.OrderItemRepository;
 import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.repository.UserRepository;
 
@@ -36,19 +39,28 @@ public class OrderServiceTest {
     private OrderRepository orderRepository;
 
     @Mock
+    private OrderItemRepository orderItemRepository;
+
+    @Mock
+    private EventSeatRepository eventSeatRepository;
+
+    @Mock
     private UserRepository userRepository;
 
     @Mock
-    private RedisTemplate<String, Object> redisTemplate;
+    private ObjectMapper objectMapper;
 
     @Mock
-    private ValueOperations<String, Object> valueOperations;
+    private StringRedisTemplate stringRedisTemplate;
+
+    @Mock
+    private ValueOperations<String, String> valueOperations;
 
     @InjectMocks
     private OrderService orderService;
 
     @Test
-    public void shouldCreateOrderSuccessfully() {
+    public void shouldCreateOrderSuccessfully() throws Exception {
         UUID userId = UUID.randomUUID();
         UUID orderId = UUID.randomUUID();
         String cartKey = "cart:" + userId;
@@ -69,9 +81,11 @@ public class OrderServiceTest {
         savedOrder.setTotalAmount(BigDecimal.valueOf(150));
         savedOrder.setStatus("PENDING");
 
-        when(redisTemplate.hasKey(cartKey)).thenReturn(true);
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(valueOperations.get(cartKey)).thenReturn(cart);
+        String cartJson = "{\"eventId\":1,\"items\":[{\"eventSeatId\":100,\"seatId\":10}],\"temporaryTotalAmount\":150}";
+
+        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.get(cartKey)).thenReturn(cartJson);
+        when(objectMapper.readValue(cartJson, CartRedisModel.class)).thenReturn(cart);
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(orderRepository.save(any(Order.class))).thenReturn(savedOrder);
 
@@ -79,15 +93,16 @@ public class OrderServiceTest {
 
         assertNotNull(orderDTO);
         assertEquals(orderId, orderDTO.getOrderId());
-        verify(redisTemplate, times(1)).expire(eq(cartKey), any(Duration.class));
-        verify(redisTemplate, times(1)).expire(eq("lock:event:1:seat:10"), any(Duration.class));
+        verify(stringRedisTemplate, times(1)).delete(cartKey);
+        verify(stringRedisTemplate, times(1)).expire(eq("lock:event:1:seat:10"), any(Duration.class));
     }
 
     @Test
     public void shouldThrowExceptionWhenCartDoesNotExistInRedisOnOrderCreate() {
         UUID userId = UUID.randomUUID();
         String cartKey = "cart:" + userId;
-        when(redisTemplate.hasKey(cartKey)).thenReturn(false);
+        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.get(cartKey)).thenReturn(null);
 
         assertThrows(IllegalStateException.class, () -> orderService.createOrder(userId));
 
@@ -98,8 +113,7 @@ public class OrderServiceTest {
     public void shouldThrowExceptionWhenCartObjectIsNullOnOrderCreate() {
         UUID userId = UUID.randomUUID();
         String cartKey = "cart:" + userId;
-        when(redisTemplate.hasKey(cartKey)).thenReturn(true);
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.get(cartKey)).thenReturn(null);
 
         assertThrows(IllegalStateException.class, () -> orderService.createOrder(userId));

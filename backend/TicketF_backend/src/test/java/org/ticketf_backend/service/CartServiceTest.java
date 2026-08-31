@@ -7,7 +7,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -35,10 +35,10 @@ import static org.mockito.Mockito.*;
 public class CartServiceTest {
 
     @Mock
-    private RedisTemplate<String, Object> redisTemplate;
+    private StringRedisTemplate stringRedisTemplate;
 
     @Mock
-    private ValueOperations<String, Object> valueOperations;
+    private ValueOperations<String, String> valueOperations;
 
     @Mock
     private EventSeatRepository eventSeatRepository;
@@ -87,7 +87,7 @@ public class CartServiceTest {
     }
 
     @Test
-    public void shouldGetCartSuccessfully() {
+    public void shouldGetCartSuccessfully() throws Exception {
         UUID userId = UUID.randomUUID();
         Long eventId = 1L;
         Long eventSeatId = 100L;
@@ -113,8 +113,11 @@ public class CartServiceTest {
         eventSeat.setSeat(seat);
         eventSeat.setPrice(BigDecimal.valueOf(50));
 
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(valueOperations.get("cart:" + userId)).thenReturn(cartRedisModel);
+        String jsonString = "{\"eventId\":1,\"items\":[{\"eventSeatId\":100,\"seatId\":10}],\"temporaryTotalAmount\":50}";
+
+        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.get("cart:" + userId)).thenReturn(jsonString);
+        when(objectMapper.readValue(jsonString, CartRedisModel.class)).thenReturn(cartRedisModel);
         when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
         when(eventSeatRepository.findAllById(List.of(eventSeatId))).thenReturn(List.of(eventSeat));
 
@@ -129,10 +132,10 @@ public class CartServiceTest {
     @Test
     public void shouldThrowExceptionWhenCartIsEmptyInRedis() {
         UUID userId = UUID.randomUUID();
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.get("cart:" + userId)).thenReturn(null);
 
-        assertThrows(NoSuchElementException.class, () -> cartService.getCart(userId));
+        assertThrows(IllegalStateException.class, () -> cartService.getCart(userId));
     }
 
     @Test
