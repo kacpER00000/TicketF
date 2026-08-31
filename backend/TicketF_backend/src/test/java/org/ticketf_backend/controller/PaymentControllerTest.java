@@ -89,10 +89,11 @@ public class PaymentControllerTest {
     @Test
     public void shouldCreatePaymentIntent() throws Exception {
         UUID orderId = UUID.randomUUID();
-        PaymentIntentRequest request = new PaymentIntentRequest(orderId);
+        Long eventId = 1L;
+        PaymentIntentRequest request = new PaymentIntentRequest(orderId, eventId);
         PaymentTokenDTO tokenDTO = new PaymentTokenDTO("client_secret_xyz");
 
-        when(paymentService.createPaymentIntent(orderId, userId)).thenReturn(tokenDTO);
+        when(paymentService.createPaymentIntent(orderId, userId, eventId)).thenReturn(tokenDTO);
 
         mockMvc.perform(post("/api/payments")
                         .with(user(mockUserDetails))
@@ -101,7 +102,7 @@ public class PaymentControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.clientSecret").value("client_secret_xyz"));
 
-        verify(paymentService, times(1)).createPaymentIntent(orderId, userId);
+        verify(paymentService, times(1)).createPaymentIntent(orderId, userId, eventId);
     }
 
     @Test

@@ -10,9 +10,11 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.ticketf_backend.model.Ticket;
+import org.ticketf_backend.rabbitmq.message.SendEmailMessage;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -30,9 +32,9 @@ public class EmailServiceTest {
     @Test
     public void shouldSendTicketEmailSuccessfully() {
         String userEmail = "testuser@example.com";
-        List<Ticket> tickets = List.of(new Ticket());
-
-        assertDoesNotThrow(() -> emailService.sendTicketEmail(userEmail, tickets));
+        UUID orderId = UUID.randomUUID();
+        SendEmailMessage sendEmailMessage = new SendEmailMessage(orderId);
+        assertDoesNotThrow(() -> emailService.sendTicketEmail(sendEmailMessage));
 
         ArgumentCaptor<SimpleMailMessage> messageCaptor = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(mailSender).send(messageCaptor.capture());
@@ -46,9 +48,9 @@ public class EmailServiceTest {
 
     @Test
     public void shouldRethrowExceptionWhenMailSendingFails() {
-        String userEmail = "testuser@example.com";
+        UUID orderId = UUID.randomUUID();
+        SendEmailMessage sendEmailMessage = new SendEmailMessage(orderId);
         doThrow(new MailSendException("SMTP error")).when(mailSender).send(any(SimpleMailMessage.class));
-
-        assertThrows(MailSendException.class, () -> emailService.sendTicketEmail(userEmail, Collections.emptyList()));
+        assertThrows(MailSendException.class, () -> emailService.sendTicketEmail(sendEmailMessage));
     }
 }

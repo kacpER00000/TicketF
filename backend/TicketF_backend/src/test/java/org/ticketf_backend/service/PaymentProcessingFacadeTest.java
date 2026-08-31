@@ -71,18 +71,13 @@ public class PaymentProcessingFacadeTest {
         eventSeat.setSeat(seat);
         eventSeat.setStatus("FREE");
 
-        CartItemRedisModel item = new CartItemRedisModel(eventSeatId, seatId);
-        CartRedisModel cart = new CartRedisModel();
-        cart.setEventId(eventId);
-        cart.setItems(List.of(item));
-
         Ticket ticket = new Ticket();
 
         when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
         when(eventSeatRepository.findAllById(List.of(eventSeatId))).thenReturn(List.of(eventSeat));
         when(ticketService.createTicket(userId, orderId, eventSeatId)).thenReturn(ticket);
 
-        List<Ticket> createdTickets = paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, cart);
+        List<Ticket> createdTickets = paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, eventId);
 
         assertEquals(1, createdTickets.size());
         assertEquals("SOLD", eventSeat.getStatus());
@@ -96,14 +91,15 @@ public class PaymentProcessingFacadeTest {
         UUID paymentId = UUID.randomUUID();
         UUID orderId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
+        Long eventId = 99L;
 
         CartRedisModel cart = new CartRedisModel();
-        cart.setEventId(99L);
+        cart.setEventId(eventId);
 
-        when(eventRepository.findById(99L)).thenReturn(Optional.empty());
+        when(eventRepository.findById(eventId)).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class, () ->
-                paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, cart)
+                paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, eventId)
         );
     }
 
@@ -124,7 +120,7 @@ public class PaymentProcessingFacadeTest {
         when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
 
         assertThrows(IllegalStateException.class, () ->
-                paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, cart)
+                paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, eventId)
         );
     }
 
@@ -153,7 +149,7 @@ public class PaymentProcessingFacadeTest {
         when(eventSeatRepository.findAllById(List.of(eventSeatId))).thenReturn(List.of(eventSeat));
 
         assertThrows(IllegalStateException.class, () ->
-                paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, cart)
+                paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, eventId)
         );
     }
 }

@@ -49,6 +49,7 @@ public class PaymentServiceTest {
         UUID orderId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         UUID paymentId = UUID.randomUUID();
+        Long eventId = 1L;
 
         Order order = new Order();
         order.setOrderId(orderId);
@@ -66,7 +67,7 @@ public class PaymentServiceTest {
         when(stripeClient.v1().paymentIntents().create(any(PaymentIntentCreateParams.class))).thenReturn(paymentIntent);
         when(paymentIntent.getClientSecret()).thenReturn("pi_123_secret_xyz");
 
-        PaymentTokenDTO result = paymentService.createPaymentIntent(orderId, userId);
+        PaymentTokenDTO result = paymentService.createPaymentIntent(orderId, userId, eventId);
 
         assertNotNull(result);
         assertEquals("pi_123_secret_xyz", result.getClientSecret());
@@ -78,10 +79,11 @@ public class PaymentServiceTest {
     public void shouldThrowExceptionWhenOrderNotFoundOnPaymentIntentCreate() {
         UUID orderId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
+        Long eventId = 1L;
 
         when(orderRepository.findById(orderId)).thenReturn(Optional.empty());
 
-        assertThrows(NoSuchElementException.class, () -> paymentService.createPaymentIntent(orderId, userId));
+        assertThrows(NoSuchElementException.class, () -> paymentService.createPaymentIntent(orderId, userId, eventId));
         verify(paymentRepository, never()).save(any());
     }
 
