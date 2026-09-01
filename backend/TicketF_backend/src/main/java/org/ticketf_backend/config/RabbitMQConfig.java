@@ -5,6 +5,7 @@ import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.support.converter.DefaultClassMapper;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
@@ -91,11 +92,15 @@ public class RabbitMQConfig {
 
     @Bean
     public Binding deadEmailBinding(Queue deadEmailQueue, TopicExchange deadEmailExchange){
-        return BindingBuilder.bind(deadEmailExchange).to(deadEmailExchange).with(DLQ_EMAIL_ROUTING_KEY);
+        return BindingBuilder.bind(deadEmailQueue).to(deadEmailExchange).with(DLQ_EMAIL_ROUTING_KEY);
     }
 
     @Bean
     public MessageConverter jsonMessageConverter() {
-        return new Jackson2JsonMessageConverter();
+        Jackson2JsonMessageConverter converter = new Jackson2JsonMessageConverter();
+        DefaultClassMapper classMapper = new DefaultClassMapper();
+        classMapper.setTrustedPackages("org.ticketf_backend.rabbitmq.message");
+        converter.setClassMapper(classMapper);
+        return converter;
     }
 }
