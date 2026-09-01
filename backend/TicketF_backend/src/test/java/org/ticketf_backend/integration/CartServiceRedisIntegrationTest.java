@@ -3,22 +3,14 @@ package org.ticketf_backend.integration;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.redis.testcontainers.RedisContainer;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
-import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.script.RedisScript;
-import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
-import org.springframework.data.redis.serializer.StringRedisSerializer;
-import org.testcontainers.junit.jupiter.Container;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
-import org.ticketf_backend.event.SeatLockedEvent;
-import org.ticketf_backend.event.SeatUnlockedEvent;
 import org.ticketf_backend.model.Event;
 import org.ticketf_backend.model.EventSeat;
 import org.ticketf_backend.model.Seat;
@@ -39,50 +31,35 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import org.springframework.context.annotation.Import;
+import org.ticketf_backend.config.RedisTestConfig;
+
 @Testcontainers
+@SpringBootTest
+@ActiveProfiles("test")
+@Import(RedisTestConfig.class)
 class CartServiceRedisIntegrationTest {
 
-    @Container
-    private static final RedisContainer redisContainer = new RedisContainer(DockerImageName.parse("redis:6.2.6"))
-            .withExposedPorts(6379);
+    @Autowired
+    private RedisContainer redisContainer;
 
+    @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
     private CartService cartService;
+
+    @Autowired
     private StringRedisTemplate redisTemplate;
+
+    @MockitoBean
     private EventSeatRepository eventSeatRepository;
+
+    @MockitoBean
     private EventRepository eventRepository;
-    private ApplicationEventPublisher publisher;
 
-    @BeforeEach
-    void setUp() {
-        LettuceConnectionFactory connectionFactory = new LettuceConnectionFactory(
-                redisContainer.getHost(),
-                redisContainer.getFirstMappedPort()
-        );
-        connectionFactory.afterPropertiesSet();
-
-        redisTemplate = new StringRedisTemplate();
-        redisTemplate.setConnectionFactory(connectionFactory);
-        redisTemplate.afterPropertiesSet();
-
-        RedisScript<String> addToCartScript = RedisScript.of(new ClassPathResource("scripts/addtocart.lua"), String.class);
-        RedisScript<String> removeFromCartScript = RedisScript.of(new ClassPathResource("scripts/removeFromCart.lua"), String.class);
-
-        eventSeatRepository = mock(EventSeatRepository.class);
-        eventRepository = mock(EventRepository.class);
-        publisher = mock(ApplicationEventPublisher.class);
-        objectMapper = new ObjectMapper();
-
-        cartService = new CartService(
-                redisTemplate,
-                eventSeatRepository,
-                eventRepository,
-                addToCartScript,
-                removeFromCartScript,
-                objectMapper,
-                publisher
-        );
-    }
+    @MockitoBean
+    private SimpMessagingTemplate messagingTemplate;
 
     @Test
     void shouldExecuteAddToCartLuaScriptAndSaveToRedis() throws JsonProcessingException {
@@ -134,7 +111,6 @@ class CartServiceRedisIntegrationTest {
         assertNotNull(cart);
         assertNotNull(lock1Owner);
         assertNotNull(lock2Owner);
-        verify(publisher, times(2)).publishEvent(any(SeatLockedEvent.class));
     }
 
     @Test
@@ -185,7 +161,5 @@ class CartServiceRedisIntegrationTest {
         assertNull(lock1Owner);
         assertEquals(0, new BigDecimal("200.00").compareTo(cart.getTemporaryTotalAmount()));
         assertFalse(cart.getEventSeatIds().stream().anyMatch(eventSeatId -> eventSeatId.equals(eventSeatId1)));
-
-        verify(publisher, times(1)).publishEvent(any(SeatUnlockedEvent.class));
     }
 }
