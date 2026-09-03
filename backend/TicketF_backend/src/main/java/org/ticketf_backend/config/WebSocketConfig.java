@@ -28,6 +28,18 @@ import java.util.List;
 @RequiredArgsConstructor
 @Order(Ordered.HIGHEST_PRECEDENCE + 99)
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
+    @Value("${spring.rabbitmq.host}")
+    private String rabbitHost;
+
+    @Value("${spring.rabbitmq.stomp.port}")
+    private int rabbitStompPort;
+
+    @Value("${spring.rabbitmq.username}")
+    private String rabbitUsername;
+
+    @Value("${spring.rabbitmq.password}")
+    private String rabbitPassword;
+
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
     @Value("${spring.application.allowed_origins}")
@@ -35,7 +47,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry){
         registry.addEndpoint("/ws")
-                .setAllowedOrigins(allowedOrigins)
+                .setAllowedOriginPatterns(allowedOrigins);
+        registry.addEndpoint("/ws")
+                .setAllowedOriginPatterns(allowedOrigins)
                 .withSockJS();
     }
     @Override
@@ -68,12 +82,12 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
         registry.enableStompBrokerRelay("/topic", "/queue")
-                .setRelayHost("127.0.0.1")
-                .setRelayPort(61613)
-                .setClientLogin("admin")
-                .setClientPasscode("admin")
-                .setSystemLogin("admin")
-                .setSystemPasscode("admin")
+                .setRelayHost(rabbitHost)
+                .setRelayPort(rabbitStompPort)
+                .setClientLogin(rabbitUsername)
+                .setClientPasscode(rabbitPassword)
+                .setSystemLogin(rabbitUsername)
+                .setSystemPasscode(rabbitPassword)
                 .setVirtualHost("/");
         registry.setApplicationDestinationPrefixes("/app");
     }
