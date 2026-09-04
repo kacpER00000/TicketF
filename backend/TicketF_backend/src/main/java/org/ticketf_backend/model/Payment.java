@@ -20,6 +20,11 @@ public class Payment {
     @Getter
     private UUID paymentId;
 
+    @Column(name="payment_intent_id")
+    @Setter
+    @Getter
+    private String paymentIntentId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="order_id")
     @JsonIgnore

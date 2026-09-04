@@ -6,10 +6,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.ticketf_backend.dto.OrderDTO;
+import org.ticketf_backend.event.OrderCreatedEvent;
+import org.ticketf_backend.event.OrderExpiredEvent;
 import org.ticketf_backend.model.Order;
 import org.ticketf_backend.model.User;
 import org.ticketf_backend.redis.CartItemRedisModel;
@@ -20,8 +23,8 @@ import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.repository.UserRepository;
 
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -29,7 +32,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -52,6 +54,9 @@ public class OrderServiceTest {
 
     @Mock
     private StringRedisTemplate stringRedisTemplate;
+
+    @Mock
+    private ApplicationEventPublisher publisher;
 
     @Mock
     private ValueOperations<String, String> valueOperations;
@@ -93,8 +98,7 @@ public class OrderServiceTest {
 
         assertNotNull(orderDTO);
         assertEquals(orderId, orderDTO.getOrderId());
-        verify(stringRedisTemplate, times(1)).delete(cartKey);
-        verify(stringRedisTemplate, times(1)).expire(eq("lock:event:1:seat:10"), any(Duration.class));
+        verify(publisher, times(1)).publishEvent(any(OrderCreatedEvent.class));
     }
 
     @Test
@@ -110,13 +114,34 @@ public class OrderServiceTest {
     }
 
     @Test
-    public void shouldThrowExceptionWhenCartObjectIsNullOnOrderCreate() {
-        UUID userId = UUID.randomUUID();
-        String cartKey = "cart:" + userId;
-        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(valueOperations.get(cartKey)).thenReturn(null);
+    public void shouldExpirePendingOrderSuccessfully() {
+        UUID orderId = UUID.randomUUID();
+        Order order = new Order();
+        order.setOrderId(orderId);
+        order.setStatus("PENDING");
+        ReflectionTestUtils.setField(order, "orderItems", Collections.emptyList());
 
-        assertThrows(IllegalStateException.class, () -> orderService.createOrder(userId));
+        when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.of(order));
+
+        orderService.expireOrder(orderId);
+
+        assertEquals("CANCELLED", order.getStatus());
+        verify(publisher, times(1)).publishEvent(any(OrderExpiredEvent.class));
+    }
+
+    @Test
+    public void shouldNotExpirePaidOrder() {
+        UUID orderId = UUID.randomUUID();
+        Order order = new Order();
+        order.setOrderId(orderId);
+        order.setStatus("PAID");
+
+        when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.of(order));
+
+        orderService.expireOrder(orderId);
+
+        assertEquals("PAID", order.getStatus());
+        verify(publisher, never()).publishEvent(any());
     }
 
     @Test
@@ -141,8 +166,8 @@ public class OrderServiceTest {
 
         when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
 
-        assertDoesNotThrow(() -> orderService.changeOrderStatus(orderId, "CANCELED"));
-        assertEquals("CANCELED", order.getStatus());
+        assertDoesNotThrow(() -> orderService.changeOrderStatus(orderId, "CANCELLED"));
+        assertEquals("CANCELLED", order.getStatus());
     }
 
     @Test
@@ -154,7 +179,7 @@ public class OrderServiceTest {
 
         when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
 
-        assertDoesNotThrow(() -> orderService.changeOrderStatus(orderId, "CANCELED"));
+        assertDoesNotThrow(() -> orderService.changeOrderStatus(orderId, "CANCELLED"));
         assertEquals("PAID", order.getStatus());
     }
 

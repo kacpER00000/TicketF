@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.ticketf_backend.config.RabbitMQConfig;
 import org.ticketf_backend.dto.UserDTO;
@@ -28,7 +29,7 @@ public class TicketGenerationWorker {
     private final PaymentProcessingFacade paymentProcessingFacade;
     private final OrderRepository orderRepository;
     private final EmailEventPublisher emailEventPublisher;
-    private final RedisTemplate<String, Object> redisTemplate;
+    private final StringRedisTemplate redisTemplate;
 
     @Transactional
     @RabbitListener(queues = RabbitMQConfig.PAYMENT_QUEUE)
@@ -46,23 +47,13 @@ public class TicketGenerationWorker {
         try{
             Order order = orderRepository.findByIdWithItems(message.getOrderId()).orElseThrow(() -> new NoSuchElementException("Order not found"));
             log.info("Processing payment success for userId: {}", message.getUserId());
-            List<Ticket> tickets = paymentProcessingFacade.processPaymentSuccess(
+            paymentProcessingFacade.processPaymentSuccess(
                     message.getPaymentId(),
                     message.getOrderId(),
                     message.getUserId(),
                     message.getEventId()
 
             );
-            log.info("Generated {} tickets for orderId: {}", tickets.size(), message.getOrderId());
-            List<OrderItem> orderItems = order.getOrderItems();
-            List<EventSeat> eventSeats = orderItems.stream().map(OrderItem::getEventSeat).toList();
-            if (!eventSeats.isEmpty()) {
-                List<String> keysToDelete = new ArrayList<>();
-                for (EventSeat eventSeat : eventSeats) {
-                    keysToDelete.add("lock:event:" + eventSeat.getEvent().getEventId() + ":seat:" + eventSeat.getSeat().getSeatId());
-                }
-                redisTemplate.delete(keysToDelete);
-            }
             emailEventPublisher.sendEmailEvent(order.getOrderId());
 
         } catch (Exception e) {

@@ -110,7 +110,7 @@ public class PaymentServiceTest {
 
         when(paymentRepository.findById(paymentId)).thenReturn(Optional.of(payment));
 
-        assertDoesNotThrow(() -> paymentService.changePaymentStatus(paymentId, "CANCELED"));
+        assertDoesNotThrow(() -> paymentService.changePaymentStatus(paymentId, "CANCELLED"));
         assertEquals("PAID", payment.getStatus());
         verify(paymentRepository, never()).save(payment);
     }

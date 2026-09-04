@@ -4,10 +4,10 @@ import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;
 import com.stripe.model.PaymentIntent;
 import com.stripe.param.PaymentIntentCreateParams;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.ticketf_backend.dto.PaymentTokenDTO;
 import org.ticketf_backend.model.Order;
 import org.ticketf_backend.model.Payment;
@@ -17,6 +17,7 @@ import org.ticketf_backend.repository.PaymentRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.UUID;
 
 @Slf4j
@@ -27,9 +28,25 @@ public class PaymentService {
     private final OrderRepository orderRepository;
     private final StripeClient client;
 
+    private String getClientSecret(Payment payment) throws StripeException {
+        String paymentIntentId = payment.getPaymentIntentId();
+        if (paymentIntentId == null) {
+            return null;
+        }
+        PaymentIntent paymentIntent = client.v1().paymentIntents().retrieve(paymentIntentId);
+        return paymentIntent.getClientSecret();
+    }
+
     public PaymentTokenDTO createPaymentIntent(UUID orderId, UUID userId, Long eventId) throws StripeException {
         log.info("Creating Stripe PaymentIntent for orderId: {}, userId: {}", orderId, userId);
         Order order = orderRepository.findById(orderId).orElseThrow(() -> new NoSuchElementException("Order does not exist"));
+        if(!order.getStatus().equals("PENDING")) {
+            throw new IllegalStateException("Order is either paid or cancelled");
+        }
+        Optional<Payment> onGoingPayment = paymentRepository.findByOrder_OrderIdAndStatus(orderId, "PENDING");
+        if(onGoingPayment.isPresent() && onGoingPayment.get().getPaymentIntentId() != null) {
+           return new PaymentTokenDTO(getClientSecret(onGoingPayment.get()));
+        }
         Payment payment = new Payment();
         payment.setOrder(order);
         payment.setAmount(order.getTotalAmount());
@@ -54,6 +71,8 @@ public class PaymentService {
                         .build();
         PaymentIntent intent = client.v1().paymentIntents().create(params);
         log.info("Stripe PaymentIntent created successfully with ID: {}", intent.getId());
+        createdPayment.setPaymentIntentId(intent.getId());
+        paymentRepository.save(createdPayment);
         return new PaymentTokenDTO(intent.getClientSecret());
     }
 

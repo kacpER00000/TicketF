@@ -77,7 +77,7 @@ public class PaymentController {
                     paymentEventPublisher.sendPaymentEvent(orderId,paymentId,stripeEventId,userId,eventId);
                 } else if("payment_intent.cancelled".equals(paymentIntentType)) {
                     log.info("Payment cancelled for paymentId: {}", paymentId);
-                    paymentService.changePaymentStatus(paymentId, "CANCELED");
+                    paymentService.changePaymentStatus(paymentId, "CANCELLED");
                 }
             }
             return ResponseEntity.ok().build();
