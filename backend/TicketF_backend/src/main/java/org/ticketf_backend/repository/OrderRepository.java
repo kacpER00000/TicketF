@@ -7,15 +7,22 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.ticketf_backend.model.Order;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 public interface OrderRepository extends JpaRepository<Order, UUID> {
-    @Query("SELECT o FROM Order o LEFT JOIN FETCH o.orderItems WHERE o.orderId = :id")
+    @Query("SELECT o FROM Order o LEFT JOIN FETCH o.orderItems oi LEFT JOIN FETCH oi.eventSeat WHERE o.orderId = :id")
     Optional<Order> findByIdWithItems(@Param("id") UUID id);
 
+    @Query("SELECT o FROM Order o LEFT JOIN FETCH o.user LEFT JOIN FETCH o.orderItems oi LEFT JOIN FETCH oi.eventSeat WHERE o.orderId = :id")
+    Optional<Order> findByIdWithItemsAndUser(@Param("id") UUID id);
+
     @Override
-    @EntityGraph(attributePaths = {"user"})
+    @EntityGraph(attributePaths = {"orderItems.eventSeat.seat", "user"})
     Optional<Order> findById(UUID uuid);
+
+    @EntityGraph(attributePaths = {"orderItems.eventSeat.seat", "user"})
+    List<Order> findByUser_UserId(UUID userId);
 }

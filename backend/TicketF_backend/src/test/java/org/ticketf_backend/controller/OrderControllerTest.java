@@ -15,18 +15,24 @@ import org.ticketf_backend.config.CustomAuthenticationEntryPoint;
 import org.ticketf_backend.config.OAuth2SuccessHandler;
 import org.ticketf_backend.config.SecurityConfig;
 import org.ticketf_backend.details.CustomUserDetails;
+import org.ticketf_backend.dto.CreateOrderDTO;
 import org.ticketf_backend.dto.OrderDTO;
+import org.ticketf_backend.dto.UserSummaryDTO;
 import org.ticketf_backend.filter.JwtAuthenticationFilter;
 import org.ticketf_backend.model.Role;
 import org.ticketf_backend.model.User;
 import org.ticketf_backend.service.JwtService;
 import org.ticketf_backend.service.OrderService;
 
+import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -79,9 +85,9 @@ public class OrderControllerTest {
     @Test
     public void shouldCreateOrder() throws Exception {
         UUID orderId = UUID.randomUUID();
-        OrderDTO orderDTO = new OrderDTO(orderId);
+        CreateOrderDTO createOrderDTO = new CreateOrderDTO(orderId);
 
-        when(orderService.createOrder(userId)).thenReturn(orderDTO);
+        when(orderService.createOrder(userId)).thenReturn(createOrderDTO);
 
         mockMvc.perform(post("/api/orders")
                         .with(user(mockUserDetails)))
@@ -89,5 +95,42 @@ public class OrderControllerTest {
                 .andExpect(jsonPath("$.orderId").value(orderId.toString()));
 
         verify(orderService, times(1)).createOrder(userId);
+    }
+
+    @Test
+    public void shouldGetOrderById() throws Exception {
+        UUID orderId = UUID.randomUUID();
+        UserSummaryDTO userSummary = new UserSummaryDTO(userId, "John", "Doe", "user@example.com");
+        OrderDTO orderDTO = new OrderDTO(orderId, "PENDING", BigDecimal.valueOf(120), null, userSummary, Collections.emptyList());
+
+        when(orderService.getOrderById(orderId, userId)).thenReturn(orderDTO);
+
+        mockMvc.perform(get("/api/orders/" + orderId)
+                        .with(user(mockUserDetails)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orderId").value(orderId.toString()))
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.totalAmount").value(120))
+                .andExpect(jsonPath("$.userSummary.email").value("user@example.com"));
+
+        verify(orderService, times(1)).getOrderById(orderId, userId);
+    }
+
+    @Test
+    public void shouldGetUserOrders() throws Exception {
+        UUID orderId = UUID.randomUUID();
+        UserSummaryDTO userSummary = new UserSummaryDTO(userId, "John", "Doe", "user@example.com");
+        OrderDTO orderDTO = new OrderDTO(orderId, "PAID", BigDecimal.valueOf(150), null, userSummary, Collections.emptyList());
+
+        when(orderService.getUserOrders(userId)).thenReturn(List.of(orderDTO));
+
+        mockMvc.perform(get("/api/orders")
+                        .with(user(mockUserDetails)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].orderId").value(orderId.toString()))
+                .andExpect(jsonPath("$[0].status").value("PAID"))
+                .andExpect(jsonPath("$[0].totalAmount").value(150));
+
+        verify(orderService, times(1)).getUserOrders(userId);
     }
 }

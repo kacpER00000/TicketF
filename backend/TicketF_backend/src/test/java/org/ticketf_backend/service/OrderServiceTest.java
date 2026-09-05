@@ -10,7 +10,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.ticketf_backend.dto.OrderDTO;
+import org.ticketf_backend.dto.CreateOrderDTO;
 import org.ticketf_backend.event.OrderCreatedEvent;
 import org.ticketf_backend.event.OrderExpiredEvent;
 import org.ticketf_backend.model.Order;
@@ -94,10 +94,10 @@ public class OrderServiceTest {
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(orderRepository.save(any(Order.class))).thenReturn(savedOrder);
 
-        OrderDTO orderDTO = orderService.createOrder(userId);
+        CreateOrderDTO createOrderDTO = orderService.createOrder(userId);
 
-        assertNotNull(orderDTO);
-        assertEquals(orderId, orderDTO.getOrderId());
+        assertNotNull(createOrderDTO);
+        assertEquals(orderId, createOrderDTO.getOrderId());
         verify(publisher, times(1)).publishEvent(any(OrderCreatedEvent.class));
     }
 
@@ -145,61 +145,89 @@ public class OrderServiceTest {
     }
 
     @Test
-    public void shouldChangeOrderStatusToPaid() {
+    public void shouldGetOrderByIdSuccessfully() {
+        UUID userId = UUID.randomUUID();
         UUID orderId = UUID.randomUUID();
+
+        User user = new User("test@example.com", "pass", "John", "Doe");
+        user.setUserId(userId);
+
         Order order = new Order();
         order.setOrderId(orderId);
+        order.setUser(user);
+        order.setTotalAmount(BigDecimal.valueOf(100));
         order.setStatus("PENDING");
+        ReflectionTestUtils.setField(order, "orderItems", Collections.emptyList());
 
         when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
 
-        assertDoesNotThrow(() -> orderService.changeOrderStatus(orderId, "PAID"));
-        assertEquals("PAID", order.getStatus());
+        org.ticketf_backend.dto.OrderDTO result = orderService.getOrderById(orderId, userId);
+
+        assertNotNull(result);
+        assertEquals(orderId, result.getOrderId());
+        assertEquals("PENDING", result.getStatus());
+        assertEquals(BigDecimal.valueOf(100), result.getTotalAmount());
+        assertNotNull(result.getUserSummary());
+        assertEquals(userId, result.getUserSummary().getUserId());
+        assertEquals("John", result.getUserSummary().getFirstName());
+        assertEquals("Doe", result.getUserSummary().getLastName());
+        assertEquals("test@example.com", result.getUserSummary().getEmail());
     }
 
     @Test
-    public void shouldChangeOrderStatusToCanceled() {
+    public void shouldThrowExceptionWhenOrderNotFoundOnGetOrderById() {
         UUID orderId = UUID.randomUUID();
-        Order order = new Order();
-        order.setOrderId(orderId);
-        order.setStatus("PENDING");
+        UUID userId = UUID.randomUUID();
 
-        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
-
-        assertDoesNotThrow(() -> orderService.changeOrderStatus(orderId, "CANCELLED"));
-        assertEquals("CANCELLED", order.getStatus());
-    }
-
-    @Test
-    public void shouldSkipStatusChangeWhenOrderAlreadyPaid() {
-        UUID orderId = UUID.randomUUID();
-        Order order = new Order();
-        order.setOrderId(orderId);
-        order.setStatus("PAID");
-
-        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
-
-        assertDoesNotThrow(() -> orderService.changeOrderStatus(orderId, "CANCELLED"));
-        assertEquals("PAID", order.getStatus());
-    }
-
-    @Test
-    public void shouldThrowExceptionWhenInvalidOrderStatusProvided() {
-        UUID orderId = UUID.randomUUID();
-        Order order = new Order();
-        order.setOrderId(orderId);
-        order.setStatus("PENDING");
-
-        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
-
-        assertThrows(IllegalArgumentException.class, () -> orderService.changeOrderStatus(orderId, "INVALID_STATUS"));
-    }
-
-    @Test
-    public void shouldThrowExceptionWhenOrderNotFoundOnStatusChange() {
-        UUID orderId = UUID.randomUUID();
         when(orderRepository.findById(orderId)).thenReturn(Optional.empty());
 
-        assertThrows(NoSuchElementException.class, () -> orderService.changeOrderStatus(orderId, "PAID"));
+        assertThrows(NoSuchElementException.class, () -> orderService.getOrderById(orderId, userId));
+    }
+
+    @Test
+    public void shouldThrowExceptionWhenUserDoesNotOwnOrderOnGetOrderById() {
+        UUID userId = UUID.randomUUID();
+        UUID otherUserId = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+
+        User owner = new User("owner@example.com", "pass", "Jane", "Doe");
+        owner.setUserId(otherUserId);
+
+        Order order = new Order();
+        order.setOrderId(orderId);
+        order.setUser(owner);
+
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+
+        assertThrows(IllegalAccessError.class, () -> orderService.getOrderById(orderId, userId));
+    }
+
+    @Test
+    public void shouldGetUserOrdersSuccessfully() {
+        UUID userId = UUID.randomUUID();
+        UUID orderId1 = UUID.randomUUID();
+        UUID orderId2 = UUID.randomUUID();
+
+        User user = new User("test@example.com", "pass", "John", "Doe");
+        user.setUserId(userId);
+
+        Order order1 = new Order();
+        order1.setOrderId(orderId1);
+        order1.setUser(user);
+        order1.setStatus("PAID");
+
+        Order order2 = new Order();
+        order2.setOrderId(orderId2);
+        order2.setUser(user);
+        order2.setStatus("PENDING");
+
+        when(orderRepository.findByUser_UserId(userId)).thenReturn(List.of(order1, order2));
+
+        List<org.ticketf_backend.dto.OrderDTO> result = orderService.getUserOrders(userId);
+
+        assertNotNull(result);
+        assertEquals(2, result.size());
+        assertEquals(orderId1, result.get(0).getOrderId());
+        assertEquals(orderId2, result.get(1).getOrderId());
     }
 }

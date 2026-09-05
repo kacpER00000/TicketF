@@ -76,9 +76,8 @@ public class PaymentProcessingFacadeTest {
         when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
         when(ticketService.createTicket(userId, orderId, eventSeatId)).thenReturn(ticket);
 
-        List<Ticket> createdTickets = paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, eventId);
+        paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, eventId);
 
-        assertEquals(1, createdTickets.size());
         assertEquals("SOLD", eventSeat.getStatus());
         assertEquals("PAID", order.getStatus());
         verify(paymentService, times(1)).changePaymentStatus(paymentId, "PAID");
