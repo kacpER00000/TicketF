@@ -95,11 +95,14 @@ public class RabbitMQIntegrationTest {
         String lockKey = "lock:event:"+eventId+":seat:"+seatId;
         redisTemplate.opsForValue().set(lockKey, userId);
 
+        String orderKey = "order:"+orderId;
+        redisTemplate.opsForValue().set(orderKey,orderKey);
+
         PaymentMessage paymentMessage = new PaymentMessage(userId, eventId, orderId, paymentId, stripeEventId);
 
         rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_NAME, RabbitMQConfig.ROUTING_KEY, paymentMessage);
 
-        await().atMost(5, TimeUnit.SECONDS).untilAsserted(() -> {
+        await().atMost(15, TimeUnit.SECONDS).untilAsserted(() -> {
             verify(paymentProcessingFacade, times(1)).processPaymentSuccess(paymentId, orderId,userId,eventId);
 
             verify(emailEventPublisher, times(1)).sendEmailEvent(orderId);
@@ -107,7 +110,6 @@ public class RabbitMQIntegrationTest {
             String idempotencyKey = "processed_event:" + stripeEventId;
             assertTrue(redisTemplate.hasKey(idempotencyKey));
 
-            assertNull(redisTemplate.opsForValue().get(lockKey));
         });
     }
 

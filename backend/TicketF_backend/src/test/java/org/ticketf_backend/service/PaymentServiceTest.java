@@ -1,6 +1,7 @@
 package org.ticketf_backend.service;
 
 import com.stripe.StripeClient;
+import com.stripe.exception.StripeException;
 import com.stripe.model.PaymentIntent;
 import com.stripe.param.PaymentIntentCreateParams;
 import org.junit.jupiter.api.Test;
@@ -54,6 +55,7 @@ public class PaymentServiceTest {
         Order order = new Order();
         order.setOrderId(orderId);
         order.setTotalAmount(BigDecimal.valueOf(100.50));
+        order.setStatus("PENDING");
         ReflectionTestUtils.setField(order, "payments", new ArrayList<>());
 
         Payment savedPayment = new Payment();
@@ -71,7 +73,7 @@ public class PaymentServiceTest {
 
         assertNotNull(result);
         assertEquals("pi_123_secret_xyz", result.getClientSecret());
-        verify(paymentRepository, times(1)).save(any(Payment.class));
+        verify(paymentRepository, times(2)).save(any(Payment.class));
         verify(stripeClient.v1().paymentIntents(), times(1)).create(any(PaymentIntentCreateParams.class));
     }
 
@@ -85,6 +87,22 @@ public class PaymentServiceTest {
 
         assertThrows(NoSuchElementException.class, () -> paymentService.createPaymentIntent(orderId, userId, eventId));
         verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    public void shouldThrowExceptionWhenOrderPaidOnPaymentIntentCreate() throws StripeException {
+        UUID orderId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Long eventId = 1L;
+
+        Order order = mock(Order.class);
+        when(order.getStatus()).thenReturn("PAID");
+
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+
+        assertThrows(IllegalStateException.class, () -> paymentService.createPaymentIntent(orderId, userId, eventId));
+        verify(paymentRepository, never()).save(any(Payment.class));
+        verify(stripeClient.v1().paymentIntents(), never()).create(any(PaymentIntentCreateParams.class));
     }
 
     @Test

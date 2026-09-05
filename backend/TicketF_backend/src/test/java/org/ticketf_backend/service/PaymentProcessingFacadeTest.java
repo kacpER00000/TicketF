@@ -6,6 +6,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.ticketf_backend.event.SeatLockedEvent;
 import org.ticketf_backend.model.*;
@@ -38,6 +39,9 @@ public class PaymentProcessingFacadeTest {
     private TicketService ticketService;
 
     @Mock
+    private StringRedisTemplate redisTemplate;
+
+    @Mock
     private ApplicationEventPublisher publisher;
 
     @InjectMocks
@@ -63,6 +67,7 @@ public class PaymentProcessingFacadeTest {
         eventSeat.setId(eventSeatId);
         eventSeat.setSeat(seat);
         eventSeat.setStatus("FREE");
+        eventSeat.setEvent(event);
 
         Order order = new Order();
         order.setOrderId(orderId);

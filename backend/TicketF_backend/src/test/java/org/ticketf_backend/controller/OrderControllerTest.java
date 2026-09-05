@@ -124,7 +124,7 @@ public class OrderControllerTest {
 
         when(orderService.getUserOrders(userId)).thenReturn(List.of(orderDTO));
 
-        mockMvc.perform(get("/api/orders")
+        mockMvc.perform(get("/api/orders/my")
                         .with(user(mockUserDetails)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].orderId").value(orderId.toString()))
