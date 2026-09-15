@@ -20,6 +20,7 @@ import org.ticketf_backend.repository.EventRepository;
 import org.ticketf_backend.repository.EventSeatRepository;
 import org.ticketf_backend.request.AddToCartRequest;
 import org.ticketf_backend.service.CartService;
+import org.ticketf_backend.status.EventSeatStatus;
 import org.ticketf_backend.status.EventStatus;
 
 import java.math.BigDecimal;
@@ -84,13 +85,13 @@ class CartServiceRedisIntegrationTest {
         EventSeat eventSeat1 = mock(EventSeat.class);
         when(eventSeat1.getId()).thenReturn(10L);
         when(eventSeat1.getPrice()).thenReturn(BigDecimal.valueOf(200.00));
-        when(eventSeat1.getStatus()).thenReturn("FREE");
+        when(eventSeat1.getStatus()).thenReturn(EventSeatStatus.FREE);
         when(eventSeat1.getSeat()).thenReturn(seat1);
 
         EventSeat eventSeat2 = mock(EventSeat.class);
         when(eventSeat2.getId()).thenReturn(20L);
         when(eventSeat2.getPrice()).thenReturn(BigDecimal.valueOf(200.00));
-        when(eventSeat2.getStatus()).thenReturn("FREE");
+        when(eventSeat2.getStatus()).thenReturn(EventSeatStatus.FREE);
         when(eventSeat2.getSeat()).thenReturn(seat2);
 
         when(eventSeatRepository.findAllById(List.of(10L, 20L)))

@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.ticketf_backend.model.EventSeat;
+import org.ticketf_backend.status.EventSeatStatus;
 
 import java.util.List;
 
@@ -20,16 +21,16 @@ public interface EventSeatRepository extends JpaRepository<EventSeat, Long> {
     List<EventSeat> findByEvent_EventId(Long eventId);
 
     @EntityGraph(attributePaths = {"seat"})
-    List<EventSeat> findALlByEvent_EventIdAndStatus(Long eventId, String status);
+    List<EventSeat> findALlByEvent_EventIdAndStatus(Long eventId, EventSeatStatus status);
 
     @EntityGraph(attributePaths = {"seat"})
-    List<EventSeat> findALlByEvent_EventIdAndSeat_SectorAndStatus(Long eventId, String sector, String status);
+    List<EventSeat> findALlByEvent_EventIdAndSeat_SectorAndStatus(Long eventId, String sector, EventSeatStatus status);
 
     @EntityGraph(attributePaths = {"seat"})
-    List<EventSeat> findALlByEvent_EventIdAndSeat_SectorAndSeat_RowNumberAndStatus(Long event_eventId, String sector, Integer rowNumber, String status);
+    List<EventSeat> findALlByEvent_EventIdAndSeat_SectorAndSeat_RowNumberAndStatus(Long event_eventId, String sector, Integer rowNumber, EventSeatStatus status);
 
     @EntityGraph(attributePaths = {"seat"})
-    List<EventSeat> findALlByEvent_EventIdAndSeat_SectorAndSeat_RowNumberAndSeat_SeatNumberInAndStatus(Long event_eventId, String sector, Integer rowNumber, List<Integer> seatNumbers,String status);
+    List<EventSeat> findALlByEvent_EventIdAndSeat_SectorAndSeat_RowNumberAndSeat_SeatNumberInAndStatus(Long event_eventId, String sector, Integer rowNumber, List<Integer> seatNumbers, EventSeatStatus status);
 
     @Modifying
     @Query("UPDATE EventSeat SET status = 'UNAVAILABLE' WHERE id in :ids")

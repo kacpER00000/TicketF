@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.ticketf_backend.dto.SeatStatusDTO;
 import org.ticketf_backend.event.SeatLockedEvent;
 import org.ticketf_backend.event.SeatUnlockedEvent;
+import org.ticketf_backend.status.EventSeatStatus;
 
 @Service
 @RequiredArgsConstructor
@@ -17,14 +18,14 @@ public class SeatNotificationService {
     @EventListener(SeatLockedEvent.class)
     public void handleSeatLocked(SeatLockedEvent event) {
         String destination = "/topic/event." + event.getEventId();
-        SeatStatusDTO payload = new SeatStatusDTO(event.getSeatId(), "RESERVED");
+        SeatStatusDTO payload = new SeatStatusDTO(event.getSeatId(), EventSeatStatus.RESERVED);
         messagingTemplate.convertAndSend(destination, payload);
     }
 
     @EventListener(SeatUnlockedEvent.class)
     public void handleSeatUnlocked(SeatUnlockedEvent event){
         String destination = "/topic/event." + event.getEventId();
-        SeatStatusDTO payload = new SeatStatusDTO(event.getSeatId(), "FREE");
+        SeatStatusDTO payload = new SeatStatusDTO(event.getSeatId(), EventSeatStatus.FREE);
         messagingTemplate.convertAndSend(destination, payload);
     }
 }

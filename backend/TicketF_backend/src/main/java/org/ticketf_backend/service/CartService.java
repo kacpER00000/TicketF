@@ -18,6 +18,7 @@ import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.repository.EventRepository;
 import org.ticketf_backend.repository.EventSeatRepository;
 import org.ticketf_backend.request.AddToCartRequest;
+import org.ticketf_backend.status.EventSeatStatus;
 import org.ticketf_backend.status.EventStatus;
 
 import java.math.BigDecimal;
@@ -66,7 +67,7 @@ public class CartService {
         String cartKey =  "cart:" + loggedUserId;
         BigDecimal totalPrice = BigDecimal.ZERO;
         for (EventSeat eventSeat : seats) {
-            if ("SOLD".equals(eventSeat.getStatus()) || "RESERVED".equals(eventSeat.getStatus())) {
+            if (eventSeat.getStatus() == EventSeatStatus.SOLD || eventSeat.getStatus() == EventSeatStatus.RESERVED) {
                 log.warn("Seat {} is already {}", eventSeat.getId(), eventSeat.getStatus());
                 throw new IllegalStateException("Seat is already reserved");
             }

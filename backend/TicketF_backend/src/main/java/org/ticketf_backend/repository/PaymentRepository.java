@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.ticketf_backend.model.Payment;
+import org.ticketf_backend.status.PaymentStatus;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -16,5 +17,5 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     @Query("UPDATE Payment p SET p.status = 'CANCELLED' WHERE p.order.orderId = :orderId")
     void cancelPaymentByOrderId(@Param("orderId") UUID orderId);
 
-    Optional<Payment> findByOrder_OrderIdAndStatus(UUID orderId, String status);
+    Optional<Payment> findByOrder_OrderIdAndStatus(UUID orderId, PaymentStatus status);
 }

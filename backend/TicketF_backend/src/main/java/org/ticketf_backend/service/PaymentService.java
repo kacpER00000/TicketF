@@ -13,6 +13,8 @@ import org.ticketf_backend.model.Order;
 import org.ticketf_backend.model.Payment;
 import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.repository.PaymentRepository;
+import org.ticketf_backend.status.OrderStatus;
+import org.ticketf_backend.status.PaymentStatus;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -40,17 +42,16 @@ public class PaymentService {
     public PaymentTokenDTO createPaymentIntent(UUID orderId, UUID userId, Long eventId) throws StripeException {
         log.info("Creating Stripe PaymentIntent for orderId: {}, userId: {}", orderId, userId);
         Order order = orderRepository.findById(orderId).orElseThrow(() -> new NoSuchElementException("Order does not exist"));
-        if(!order.getStatus().equals("PENDING")) {
+        if(!order.getStatus().equals(OrderStatus.PENDING)) {
             throw new IllegalStateException("Order is either paid or cancelled");
         }
-        Optional<Payment> onGoingPayment = paymentRepository.findByOrder_OrderIdAndStatus(orderId, "PENDING");
+        Optional<Payment> onGoingPayment = paymentRepository.findByOrder_OrderIdAndStatus(orderId, PaymentStatus.PENDING);
         if(onGoingPayment.isPresent() && onGoingPayment.get().getPaymentIntentId() != null) {
            return new PaymentTokenDTO(getClientSecret(onGoingPayment.get()));
         }
         Payment payment = new Payment();
         payment.setOrder(order);
         payment.setAmount(order.getTotalAmount());
-        payment.setStatus("PENDING");
         order.addPayment(payment);
         Payment createdPayment = paymentRepository.save(payment);
         log.info("Created PENDING payment record with ID: {}", createdPayment.getPaymentId());
@@ -77,10 +78,10 @@ public class PaymentService {
     }
 
     @Transactional
-    public void changePaymentStatus(UUID paymentId, String status){
+    public void changePaymentStatus(UUID paymentId, PaymentStatus status){
         log.info("Changing status of paymentId: {} to {}", paymentId, status);
         Payment payment = paymentRepository.findById(paymentId).orElseThrow(() -> new NoSuchElementException("Payment does not exist"));
-        if(!payment.getStatus().equals("PENDING")){
+        if(!payment.getStatus().equals(PaymentStatus.PENDING)){
             log.info("Payment {} status is already {}, ignoring update to {}", paymentId, payment.getStatus(), status);
             return;
         }

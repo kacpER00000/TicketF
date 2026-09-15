@@ -9,6 +9,7 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.ticketf_backend.dto.SeatStatusDTO;
 import org.ticketf_backend.event.SeatLockedEvent;
 import org.ticketf_backend.event.SeatUnlockedEvent;
+import org.ticketf_backend.status.EventSeatStatus;
 
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -32,7 +33,7 @@ public class SeatNotificationServiceTest {
 
         verify(messagingTemplate).convertAndSend(
                 eq("/topic/event.1"),
-                eq(new SeatStatusDTO(seatId, "RESERVED"))
+                eq(new SeatStatusDTO(seatId, EventSeatStatus.RESERVED))
         );
     }
 
@@ -46,7 +47,7 @@ public class SeatNotificationServiceTest {
 
         verify(messagingTemplate).convertAndSend(
                 eq("/topic/event.1"),
-                eq(new SeatStatusDTO(seatId, "FREE"))
+                eq(new SeatStatusDTO(seatId, EventSeatStatus.FREE))
         );
     }
 }

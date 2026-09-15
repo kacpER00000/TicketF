@@ -18,6 +18,7 @@ import org.ticketf_backend.dto.PaymentTokenDTO;
 import org.ticketf_backend.rabbitmq.publisher.PaymentEventPublisher;
 import org.ticketf_backend.request.PaymentIntentRequest;
 import org.ticketf_backend.service.PaymentService;
+import org.ticketf_backend.status.PaymentStatus;
 
 import java.util.Map;
 import java.util.UUID;
@@ -77,7 +78,7 @@ public class PaymentController {
                     paymentEventPublisher.sendPaymentEvent(orderId,paymentId,stripeEventId,userId,eventId);
                 } else if("payment_intent.cancelled".equals(paymentIntentType)) {
                     log.info("Payment cancelled for paymentId: {}", paymentId);
-                    paymentService.changePaymentStatus(paymentId, "CANCELLED");
+                    paymentService.changePaymentStatus(paymentId, PaymentStatus.CANCELLED);
                 }
             }
             return ResponseEntity.ok().build();

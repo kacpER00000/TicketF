@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
+import org.ticketf_backend.status.PaymentStatus;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -38,9 +40,10 @@ public class Payment {
     private BigDecimal amount;
 
     @Column(name="status")
+    @Enumerated(EnumType.STRING)
     @Setter
     @Getter
-    private String status;
+    private PaymentStatus status = PaymentStatus.PENDING;
 
     @Column(name="created_at")
     @CreationTimestamp

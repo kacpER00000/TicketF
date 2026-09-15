@@ -23,6 +23,7 @@ import org.ticketf_backend.model.Role;
 import org.ticketf_backend.model.User;
 import org.ticketf_backend.service.JwtService;
 import org.ticketf_backend.service.OrderService;
+import org.ticketf_backend.status.OrderStatus;
 
 import java.math.BigDecimal;
 import java.util.Collections;
@@ -101,7 +102,7 @@ public class OrderControllerTest {
     public void shouldGetOrderById() throws Exception {
         UUID orderId = UUID.randomUUID();
         UserSummaryDTO userSummary = new UserSummaryDTO(userId, "John", "Doe", "user@example.com");
-        OrderDTO orderDTO = new OrderDTO(orderId, "PENDING", BigDecimal.valueOf(120), null, userSummary, Collections.emptyList());
+        OrderDTO orderDTO = new OrderDTO(orderId, OrderStatus.PENDING, BigDecimal.valueOf(120), null, userSummary, Collections.emptyList());
 
         when(orderService.getOrderById(orderId, userId)).thenReturn(orderDTO);
 
@@ -120,7 +121,7 @@ public class OrderControllerTest {
     public void shouldGetUserOrders() throws Exception {
         UUID orderId = UUID.randomUUID();
         UserSummaryDTO userSummary = new UserSummaryDTO(userId, "John", "Doe", "user@example.com");
-        OrderDTO orderDTO = new OrderDTO(orderId, "PAID", BigDecimal.valueOf(150), null, userSummary, Collections.emptyList());
+        OrderDTO orderDTO = new OrderDTO(orderId, OrderStatus.PAID, BigDecimal.valueOf(150), null, userSummary, Collections.emptyList());
 
         when(orderService.getUserOrders(userId)).thenReturn(List.of(orderDTO));
 

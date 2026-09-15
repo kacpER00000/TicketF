@@ -20,6 +20,7 @@ import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.repository.EventRepository;
 import org.ticketf_backend.repository.EventSeatRepository;
 import org.ticketf_backend.request.AddToCartRequest;
+import org.ticketf_backend.status.EventSeatStatus;
 import org.ticketf_backend.status.EventStatus;
 
 import java.math.BigDecimal;
@@ -153,7 +154,7 @@ public class CartServiceTest {
         EventSeat eventSeat = new EventSeat();
         eventSeat.setId(eventSeatId);
         eventSeat.setSeat(seat);
-        eventSeat.setStatus("FREE");
+        eventSeat.setStatus(EventSeatStatus.FREE);
         eventSeat.setPrice(BigDecimal.valueOf(100));
 
         AddToCartRequest request = new AddToCartRequest();
@@ -195,7 +196,7 @@ public class CartServiceTest {
 
         EventSeat eventSeat = new EventSeat();
         eventSeat.setId(eventSeatId);
-        eventSeat.setStatus("SOLD");
+        eventSeat.setStatus(EventSeatStatus.SOLD);
 
         AddToCartRequest request = new AddToCartRequest();
         request.setEventId(eventId);

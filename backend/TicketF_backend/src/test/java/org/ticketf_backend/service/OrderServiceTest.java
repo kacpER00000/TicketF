@@ -21,6 +21,7 @@ import org.ticketf_backend.repository.EventSeatRepository;
 import org.ticketf_backend.repository.OrderItemRepository;
 import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.repository.UserRepository;
+import org.ticketf_backend.status.OrderStatus;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -84,7 +85,7 @@ public class OrderServiceTest {
         savedOrder.setOrderId(orderId);
         savedOrder.setUser(user);
         savedOrder.setTotalAmount(BigDecimal.valueOf(150));
-        savedOrder.setStatus("PENDING");
+        savedOrder.setStatus(OrderStatus.PENDING);
 
         String cartJson = "{\"eventId\":1,\"items\":[{\"eventSeatId\":100,\"seatId\":10}],\"temporaryTotalAmount\":150}";
 
@@ -118,14 +119,14 @@ public class OrderServiceTest {
         UUID orderId = UUID.randomUUID();
         Order order = new Order();
         order.setOrderId(orderId);
-        order.setStatus("PENDING");
+        order.setStatus(OrderStatus.PENDING);
         ReflectionTestUtils.setField(order, "orderItems", Collections.emptyList());
 
         when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.of(order));
 
         orderService.expireOrder(orderId);
 
-        assertEquals("CANCELLED", order.getStatus());
+        assertEquals(OrderStatus.CANCELLED, order.getStatus());
         verify(publisher, times(1)).publishEvent(any(OrderExpiredEvent.class));
     }
 
@@ -134,13 +135,13 @@ public class OrderServiceTest {
         UUID orderId = UUID.randomUUID();
         Order order = new Order();
         order.setOrderId(orderId);
-        order.setStatus("PAID");
+        order.setStatus(OrderStatus.PAID);
 
         when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.of(order));
 
         orderService.expireOrder(orderId);
 
-        assertEquals("PAID", order.getStatus());
+        assertEquals(OrderStatus.PAID, order.getStatus());
         verify(publisher, never()).publishEvent(any());
     }
 
@@ -156,7 +157,7 @@ public class OrderServiceTest {
         order.setOrderId(orderId);
         order.setUser(user);
         order.setTotalAmount(BigDecimal.valueOf(100));
-        order.setStatus("PENDING");
+        order.setStatus(OrderStatus.PENDING);
         ReflectionTestUtils.setField(order, "orderItems", Collections.emptyList());
 
         when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
@@ -165,7 +166,7 @@ public class OrderServiceTest {
 
         assertNotNull(result);
         assertEquals(orderId, result.getOrderId());
-        assertEquals("PENDING", result.getStatus());
+        assertEquals(OrderStatus.PENDING, result.getStatus());
         assertEquals(BigDecimal.valueOf(100), result.getTotalAmount());
         assertNotNull(result.getUserSummary());
         assertEquals(userId, result.getUserSummary().getUserId());
@@ -214,12 +215,12 @@ public class OrderServiceTest {
         Order order1 = new Order();
         order1.setOrderId(orderId1);
         order1.setUser(user);
-        order1.setStatus("PAID");
+        order1.setStatus(OrderStatus.PAID);
 
         Order order2 = new Order();
         order2.setOrderId(orderId2);
         order2.setUser(user);
-        order2.setStatus("PENDING");
+        order2.setStatus(OrderStatus.PENDING);
 
         when(orderRepository.findByUser_UserId(userId)).thenReturn(List.of(order1, order2));
 

@@ -16,6 +16,8 @@ import org.ticketf_backend.model.Order;
 import org.ticketf_backend.model.Payment;
 import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.repository.PaymentRepository;
+import org.ticketf_backend.status.OrderStatus;
+import org.ticketf_backend.status.PaymentStatus;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -55,14 +57,14 @@ public class PaymentServiceTest {
         Order order = new Order();
         order.setOrderId(orderId);
         order.setTotalAmount(BigDecimal.valueOf(100.50));
-        order.setStatus("PENDING");
+        order.setStatus(OrderStatus.PENDING);
         ReflectionTestUtils.setField(order, "payments", new ArrayList<>());
 
         Payment savedPayment = new Payment();
         savedPayment.setPaymentId(paymentId);
         savedPayment.setOrder(order);
         savedPayment.setAmount(order.getTotalAmount());
-        savedPayment.setStatus("PENDING");
+        savedPayment.setStatus(PaymentStatus.PENDING);
 
         when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
         when(paymentRepository.save(any(Payment.class))).thenReturn(savedPayment);
@@ -96,7 +98,7 @@ public class PaymentServiceTest {
         Long eventId = 1L;
 
         Order order = mock(Order.class);
-        when(order.getStatus()).thenReturn("PAID");
+        when(order.getStatus()).thenReturn(OrderStatus.PAID);
 
         when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
 
@@ -110,12 +112,12 @@ public class PaymentServiceTest {
         UUID paymentId = UUID.randomUUID();
         Payment payment = new Payment();
         payment.setPaymentId(paymentId);
-        payment.setStatus("PENDING");
+        payment.setStatus(PaymentStatus.PENDING);
 
         when(paymentRepository.findById(paymentId)).thenReturn(Optional.of(payment));
 
-        assertDoesNotThrow(() -> paymentService.changePaymentStatus(paymentId, "PAID"));
-        assertEquals("PAID", payment.getStatus());
+        assertDoesNotThrow(() -> paymentService.changePaymentStatus(paymentId, PaymentStatus.PAID));
+        assertEquals(PaymentStatus.PAID, payment.getStatus());
         verify(paymentRepository, times(1)).save(payment);
     }
 
@@ -124,12 +126,12 @@ public class PaymentServiceTest {
         UUID paymentId = UUID.randomUUID();
         Payment payment = new Payment();
         payment.setPaymentId(paymentId);
-        payment.setStatus("PAID");
+        payment.setStatus(PaymentStatus.PAID);
 
         when(paymentRepository.findById(paymentId)).thenReturn(Optional.of(payment));
 
-        assertDoesNotThrow(() -> paymentService.changePaymentStatus(paymentId, "CANCELLED"));
-        assertEquals("PAID", payment.getStatus());
+        assertDoesNotThrow(() -> paymentService.changePaymentStatus(paymentId, PaymentStatus.CANCELLED));
+        assertEquals(PaymentStatus.PAID, payment.getStatus());
         verify(paymentRepository, never()).save(payment);
     }
 
@@ -138,6 +140,6 @@ public class PaymentServiceTest {
         UUID paymentId = UUID.randomUUID();
         when(paymentRepository.findById(paymentId)).thenReturn(Optional.empty());
 
-        assertThrows(NoSuchElementException.class, () -> paymentService.changePaymentStatus(paymentId, "PAID"));
+        assertThrows(NoSuchElementException.class, () -> paymentService.changePaymentStatus(paymentId, PaymentStatus.PAID));
     }
 }

@@ -18,6 +18,7 @@ import org.ticketf_backend.request.AddAllSeatsToEvent;
 import org.ticketf_backend.request.AddSeatsBySeatNumbersToEvent;
 import org.ticketf_backend.request.AddSeatsBySectorAndRowNumberToEvent;
 import org.ticketf_backend.request.AddSeatsBySectorToEvent;
+import org.ticketf_backend.status.EventSeatStatus;
 import org.ticketf_backend.status.EventStatus;
 
 import java.math.BigDecimal;
@@ -99,13 +100,13 @@ public class EventSeatServiceTest {
         EventSeat es1 = new EventSeat();
         es1.setId(100L);
         es1.setSeat(seat1);
-        es1.setStatus("FREE");
+        es1.setStatus(EventSeatStatus.FREE);
         es1.setPrice(BigDecimal.valueOf(50));
 
         EventSeat es2 = new EventSeat();
         es2.setId(101L);
         es2.setSeat(seat2);
-        es2.setStatus("FREE");
+        es2.setStatus(EventSeatStatus.FREE);
         es2.setPrice(BigDecimal.valueOf(50));
 
         when(eventSeatRepository.findByEvent_EventId(eventId)).thenReturn(List.of(es1, es2));
@@ -116,8 +117,8 @@ public class EventSeatServiceTest {
         List<EventSeatDTO> dtos = eventSeatService.getSeatsByEventId(eventId);
 
         assertEquals(2, dtos.size());
-        assertEquals("RESERVED", dtos.get(0).getStatus()); // locked in redis
-        assertEquals("FREE", dtos.get(1).getStatus());    // not locked
+        assertEquals(EventSeatStatus.RESERVED, dtos.get(0).getStatus()); // locked in redis
+        assertEquals(EventSeatStatus.FREE, dtos.get(1).getStatus());    // not locked
     }
 
     @Test
@@ -147,7 +148,7 @@ public class EventSeatServiceTest {
         List<EventSeatDTO> result = eventSeatService.addAllSeats(eventId, request, userId);
 
         assertEquals(1, result.size());
-        assertEquals("FREE", result.get(0).getStatus());
+        assertEquals(EventSeatStatus.FREE, result.get(0).getStatus());
     }
 
     @Test
@@ -211,12 +212,12 @@ public class EventSeatServiceTest {
         EventSeat es1 = new EventSeat();
         es1.setId(100L);
         es1.setSeat(seat1);
-        es1.setStatus("FREE");
+        es1.setStatus(EventSeatStatus.FREE);
 
         event.getEventSeats().add(es1);
 
         when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
-        when(eventSeatRepository.findALlByEvent_EventIdAndStatus(eventId, "FREE")).thenReturn(List.of(es1));
+        when(eventSeatRepository.findALlByEvent_EventIdAndStatus(eventId, EventSeatStatus.FREE)).thenReturn(List.of(es1));
 
         List<EventSeatDTO> result = eventSeatService.deleteAllSeats(eventId, userId);
 

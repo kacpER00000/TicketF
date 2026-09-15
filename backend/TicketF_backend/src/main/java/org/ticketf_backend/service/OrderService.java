@@ -25,6 +25,7 @@ import org.ticketf_backend.repository.EventSeatRepository;
 import org.ticketf_backend.repository.OrderItemRepository;
 import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.repository.UserRepository;
+import org.ticketf_backend.status.OrderStatus;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -125,7 +126,7 @@ public class OrderService {
         Order order = new Order();
         order.setUser(loggedUser);
         order.setTotalAmount(totalAmount);
-        order.setStatus("PENDING");
+        order.setStatus(OrderStatus.PENDING);
         loggedUser.addOrder(order);
         Order savedOrder = orderRepository.save(order);
         List<Long> eventSeatIds = cart.getEventSeatIds();
@@ -161,11 +162,11 @@ public class OrderService {
     }
 
     private void processOrderCancellation(Order order){
-        if (order == null || !"PENDING".equals(order.getStatus())) {
+        if (order == null || order.getStatus() != OrderStatus.PENDING) {
             return;
         }
         UUID orderId = order.getOrderId();
-        order.setStatus("CANCELLED");
+        order.setStatus(OrderStatus.CANCELLED);
         List<EventSeat> eventSeats = order.getOrderItems().stream().map(OrderItem::getEventSeat).toList();
         publisher.publishEvent(new OrderExpiredEvent(orderId, eventSeats));
         publisher.publishEvent(new PaymentCancelledEvent(orderId));

@@ -8,11 +8,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.ticketf_backend.event.SeatLockedEvent;
 import org.ticketf_backend.model.*;
-import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.repository.EventRepository;
-import org.ticketf_backend.repository.EventSeatRepository;
 import org.ticketf_backend.repository.OrderRepository;
+import org.ticketf_backend.status.EventSeatStatus;
 import org.ticketf_backend.status.EventStatus;
+import org.ticketf_backend.status.OrderStatus;
+import org.ticketf_backend.status.PaymentStatus;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,8 +40,8 @@ public class PaymentProcessingFacade {
             log.warn("Event {} is not in PUBLISHED status during payment processing", eventId);
             throw new IllegalStateException("Event is not published");
         }
-        paymentService.changePaymentStatus(paymentId, "PAID");
-        order.setStatus("PAID");
+        paymentService.changePaymentStatus(paymentId, PaymentStatus.PAID);
+        order.setStatus(OrderStatus.PAID);
         
         List<Ticket> tickets = new ArrayList<>();
         List<OrderItem> orderItems = order.getOrderItems();
@@ -48,12 +49,12 @@ public class PaymentProcessingFacade {
             List<EventSeat> eventSeats = orderItems.stream().map(OrderItem::getEventSeat).toList();
             List<String> keysToDelete = new ArrayList<>();
             for (EventSeat eventSeat : eventSeats) {
-                if ("UNAVAILABLE".equals(eventSeat.getStatus())) {
+                if (eventSeat.getStatus() == EventSeatStatus.UNAVAILABLE) {
                     log.error("Seat {} is UNAVAILABLE during ticket generation for orderId: {}", eventSeat.getId(), orderId);
                     throw new IllegalStateException("Some items in your cart have been withdrawn from sale.");
                 }
                 keysToDelete.add("lock:event:" + eventSeat.getEvent().getEventId() + ":seat:" + eventSeat.getSeat().getSeatId());
-                eventSeat.setStatus("SOLD");
+                eventSeat.setStatus(EventSeatStatus.SOLD);
                 Long seatId = eventSeat.getSeat().getSeatId();
                 tickets.add(ticketService.createTicket(userId, orderId, eventSeat.getId()));
                 publisher.publishEvent(new SeatLockedEvent(eventId, seatId));

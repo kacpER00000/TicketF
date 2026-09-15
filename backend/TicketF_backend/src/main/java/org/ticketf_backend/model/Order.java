@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
+import org.ticketf_backend.status.OrderStatus;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -27,9 +29,10 @@ public class Order {
     @Getter
     private User user;
     @Column(name="status")
+    @Enumerated(EnumType.STRING)
     @Setter
     @Getter
-    private String status;
+    private OrderStatus status = OrderStatus.PENDING;
     @Column(name="total_amount")
     @Setter
     @Getter

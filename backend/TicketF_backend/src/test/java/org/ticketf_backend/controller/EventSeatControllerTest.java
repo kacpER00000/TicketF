@@ -27,6 +27,7 @@ import org.ticketf_backend.request.AddSeatsBySectorAndRowNumberToEvent;
 import org.ticketf_backend.request.AddSeatsBySectorToEvent;
 import org.ticketf_backend.service.EventSeatService;
 import org.ticketf_backend.service.JwtService;
+import org.ticketf_backend.status.EventSeatStatus;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
@@ -91,7 +92,7 @@ public class EventSeatControllerTest {
 
     @Test
     public void shouldGetSeatsByEventId() throws Exception {
-        EventSeatDTO seatDTO = new EventSeatDTO(10L, "AVAILABLE", BigDecimal.valueOf(100.0), "A", 1, 1);
+        EventSeatDTO seatDTO = new EventSeatDTO(10L, EventSeatStatus.FREE, BigDecimal.valueOf(100.0), "A", 1, 1);
 
         when(eventSeatService.getSeatsByEventId(1L)).thenReturn(List.of(seatDTO));
 
@@ -106,7 +107,7 @@ public class EventSeatControllerTest {
         AddAllSeatsToEvent request = new AddAllSeatsToEvent();
         request.setPrice(BigDecimal.valueOf(150.0));
 
-        EventSeatDTO seatDTO = new EventSeatDTO(10L, "AVAILABLE", BigDecimal.valueOf(150.0), "A", 1, 1);
+        EventSeatDTO seatDTO = new EventSeatDTO(10L, EventSeatStatus.FREE, BigDecimal.valueOf(150.0), "A", 1, 1);
 
         when(eventSeatService.addAllSeats(eq(1L), any(AddAllSeatsToEvent.class), eq(organizerUserId)))
                 .thenReturn(List.of(seatDTO));
@@ -125,7 +126,7 @@ public class EventSeatControllerTest {
         request.setSector("A");
         request.setPrice(BigDecimal.valueOf(120.0));
 
-        EventSeatDTO seatDTO = new EventSeatDTO(11L, "AVAILABLE", BigDecimal.valueOf(120.0), "A", 1, 2);
+        EventSeatDTO seatDTO = new EventSeatDTO(11L, EventSeatStatus.FREE, BigDecimal.valueOf(120.0), "A", 1, 2);
 
         when(eventSeatService.addSeatsBySector(eq(1L), any(AddSeatsBySectorToEvent.class), eq(organizerUserId)))
                 .thenReturn(List.of(seatDTO));

@@ -3,6 +3,7 @@ package org.ticketf_backend.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
+import org.ticketf_backend.status.EventSeatStatus;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -33,9 +34,10 @@ public class EventSeat {
     private Seat seat;
 
     @Column(name="status")
+    @Enumerated(EnumType.STRING)
     @Setter
     @Getter
-    private String status = "FREE";
+    private EventSeatStatus status = EventSeatStatus.FREE;
 
     @Column(name="price")
     @Setter
@@ -52,10 +54,9 @@ public class EventSeat {
     @Getter
     private List<OrderItem> orderItems;
 
-    EventSeat(Event event, Seat seat, String status, BigDecimal price) {
+    EventSeat(Event event, Seat seat, BigDecimal price) {
         this.event = event;
         this.seat = seat;
-        this.status = status;
         this.price = price;
     }
 

@@ -21,6 +21,7 @@ import org.ticketf_backend.event.SeatUnlockedEvent;
 import org.ticketf_backend.service.CustomUserDetailsService;
 import org.ticketf_backend.service.JwtService;
 import org.ticketf_backend.service.SeatNotificationService;
+import org.ticketf_backend.status.EventSeatStatus;
 
 import java.lang.reflect.Type;
 import java.util.Collections;
@@ -116,6 +117,7 @@ public class WebSocketIntegrationTest {
         SeatStatusDTO seatStatus = resultKeeper.get(5, TimeUnit.SECONDS);
         assertNotNull(seatStatus);
         assertEquals(10L, seatStatus.getSeatId());
+        assertEquals(EventSeatStatus.RESERVED, seatStatus.getStatus());
     }
 
     @Test
@@ -130,6 +132,7 @@ public class WebSocketIntegrationTest {
         SeatStatusDTO seatStatus = resultKeeper.get(5, TimeUnit.SECONDS);
         assertNotNull(seatStatus);
         assertEquals(10L, seatStatus.getSeatId());
+        assertEquals(EventSeatStatus.FREE, seatStatus.getStatus());
     }
 
     @Test

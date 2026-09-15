@@ -12,7 +12,10 @@ import org.ticketf_backend.event.SeatLockedEvent;
 import org.ticketf_backend.model.*;
 import org.ticketf_backend.repository.EventRepository;
 import org.ticketf_backend.repository.OrderRepository;
+import org.ticketf_backend.status.EventSeatStatus;
 import org.ticketf_backend.status.EventStatus;
+import org.ticketf_backend.status.OrderStatus;
+import org.ticketf_backend.status.PaymentStatus;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -66,12 +69,12 @@ public class PaymentProcessingFacadeTest {
         EventSeat eventSeat = new EventSeat();
         eventSeat.setId(eventSeatId);
         eventSeat.setSeat(seat);
-        eventSeat.setStatus("FREE");
+        eventSeat.setStatus(EventSeatStatus.FREE);
         eventSeat.setEvent(event);
 
         Order order = new Order();
         order.setOrderId(orderId);
-        order.setStatus("PENDING");
+        order.setStatus(OrderStatus.PENDING);
         OrderItem orderItem = new OrderItem(order, eventSeat);
         ReflectionTestUtils.setField(order, "orderItems", List.of(orderItem));
 
@@ -83,9 +86,9 @@ public class PaymentProcessingFacadeTest {
 
         paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, eventId);
 
-        assertEquals("SOLD", eventSeat.getStatus());
-        assertEquals("PAID", order.getStatus());
-        verify(paymentService, times(1)).changePaymentStatus(paymentId, "PAID");
+        assertEquals(EventSeatStatus.SOLD, eventSeat.getStatus());
+        assertEquals(OrderStatus.PAID, order.getStatus());
+        verify(paymentService, times(1)).changePaymentStatus(paymentId, PaymentStatus.PAID);
         verify(publisher, times(1)).publishEvent(any(SeatLockedEvent.class));
     }
 
@@ -157,7 +160,7 @@ public class PaymentProcessingFacadeTest {
 
         EventSeat eventSeat = new EventSeat();
         eventSeat.setId(eventSeatId);
-        eventSeat.setStatus("UNAVAILABLE");
+        eventSeat.setStatus(EventSeatStatus.UNAVAILABLE);
 
         Order order = new Order();
         order.setOrderId(orderId);
