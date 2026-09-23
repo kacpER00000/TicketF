@@ -5,7 +5,7 @@ export default function Home() {
     <div className="flex flex-col flex-1 p-10 font-sans bg-black">
       <main>
           <EventList />
-          <TrendingArtistList/>
+          <TrendingArtistList />
       </main>
     </div>
   );
