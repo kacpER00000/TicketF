@@ -26,6 +26,12 @@ public class ArtistController {
         return ResponseEntity.ok(artistService.getArtistById(artistId));
     }
 
+    @GetMapping("/recommendations")
+    public ResponseEntity<List<ArtistDTO>> getRecommendations() {
+        return ResponseEntity.ok(artistService.getTheMostPopularArtists());
+    }
+
+
     @PostMapping
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<ArtistDTO> addArtist(@RequestBody @Valid AddArtistRequest artistRequest) {

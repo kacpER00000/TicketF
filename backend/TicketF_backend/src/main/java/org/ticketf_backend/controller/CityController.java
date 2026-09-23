@@ -28,6 +28,11 @@ public class CityController {
         return ResponseEntity.ok(cityService.getCityById(cityId));
     }
 
+    @GetMapping("/recommendations")
+    public ResponseEntity<List<CityDTO>> getRecommendations(){
+        return ResponseEntity.ok(cityService.getTheMostPopularCities());
+    }
+
     @PostMapping
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<CityDTO> addCity(@RequestBody @Valid AddCityRequest cityRequest){

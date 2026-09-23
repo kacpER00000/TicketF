@@ -1,25 +1,28 @@
 package org.ticketf_backend.service;
 
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.ticketf_backend.dto.ArtistDTO;
 import org.ticketf_backend.dto.CityDTO;
 import org.ticketf_backend.dto.EventSummaryDTO;
 import org.ticketf_backend.dto.LocationSummaryDTO;
 import org.ticketf_backend.model.*;
 import org.ticketf_backend.repository.ArtistRepository;
-import org.ticketf_backend.repository.EventArtistRepository;
 import org.ticketf_backend.request.AddArtistRequest;
 import org.ticketf_backend.request.UpdateArtistRequest;
 
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
 public class ArtistService {
+    static final int RECOMMENDATIONS_SIZE = 10;
     private final ArtistRepository artistRepository;
+    private final StringRedisTemplate redisTemplate;
 
     public ArtistDTO getArtistById(Long artistId) {
         return artistRepository.findById(artistId)
@@ -77,6 +80,22 @@ public class ArtistService {
         }
 
         return mapArtistToDTO(artist);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ArtistDTO> getTheMostPopularArtists() {
+        List<Long> rankedArtistIds = redisTemplate.opsForZSet().reverseRange("ranking:artists", 0, RECOMMENDATIONS_SIZE-1).stream().map(Long::parseLong).toList();
+
+        List<Artist> artists = artistRepository.findAllByArtistIdIn(rankedArtistIds);
+
+        return rankedArtistIds.stream()
+                .map(id -> artists.stream()
+                        .filter(a -> a.getArtistId().equals(id))
+                        .findFirst()
+                        .orElse(null))
+                .filter(Objects::nonNull)
+                .map(this::mapArtistToDTO)
+                .toList();
     }
 
     private ArtistDTO mapArtistToDTO(Artist artist) {
