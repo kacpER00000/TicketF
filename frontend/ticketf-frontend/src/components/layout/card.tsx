@@ -9,7 +9,7 @@ type CardProps = {
 
 const Card = ({id,imgUrl,name}: CardProps) => {
     return(
-        <div className="w-full max-w-lg rounded-lg bg-card shadow-sm border hover:bg-red-300 transition duration-200 cursor-pointer overflow-hidden">
+        <div className="w-full max-w-lg max-h-full rounded-lg bg-card shadow-sm border hover:bg-red-300 transition duration-200 cursor-pointer overflow-hidden">
             {imgUrl &&
                 <div className="relative w-full aspect-video">
                     <Image

@@ -19,5 +19,24 @@ export const ArtistApi = {
             console.error(`API ERROR: ${error}`);
             return []
         }
+    },
+    getArtistById: async (artistId: string): Promise<Artist | null> =>{
+        try{
+            const response = await fetch(`${process.env.BACKEND}/artists/${artistId}`,{
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                cache: "no-cache",
+            })
+            if(!response.ok){
+                console.error(`API ERROR: ${response.status} ${response.statusText}`);
+                return null;
+            }
+            return (await response.json()) as Artist
+        } catch(error){
+            console.error(`API ERROR: ${error}`);
+            return null;
+        }
     }
 }
