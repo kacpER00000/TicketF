@@ -1,11 +1,15 @@
-import {EventApi} from "@/lib/events";
 import Card from "@/components/layout/card";
+import {EventItem} from "@/types/types";
 
-const EventList = async () => {
-    const events = await EventApi.getLatestEvents();
+type EventListProps = {
+    title: string;
+    events: EventItem[];
+}
+
+const EventList = ({title, events}: EventListProps) => {
     return(
         <article className="flex flex-1 flex-col gap-3 pb-3">
-            <h1 className="text-white text-2xl font-semibold">Upcoming Events</h1>
+            <h1 className="text-white text-2xl font-semibold">{title}</h1>
             <div className="flex flex-1 gap-3 overflow-x-auto">
                 {events.map((event) => (
                     <Card

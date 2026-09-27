@@ -1,14 +1,24 @@
-import EventList from "@/components/events/EventList";
 import TrendingArtistList from "@/components/artists/TrendingArtistList";
 import TrendingCitiesList from "@/components/cities/TrendingCitiesList";
-export default function Home() {
+import {EventApi} from "@/lib/events";
+import EventList from "@/components/events/event_list";
+const Home = async () => {
+    const [upcomingEvents, trendingEvents] = await Promise.all([
+        await EventApi.getLatestEvents(),
+        await EventApi.getTrendingEvents()
+    ])
+
+
   return (
     <div className="flex flex-col flex-1 p-10 font-sans bg-black">
       <main>
-          <EventList />
+          <EventList title="Upcoming events" events={upcomingEvents} />
+          <EventList title="Trending events" events={trendingEvents} />
           <TrendingArtistList />
           <TrendingCitiesList />
       </main>
     </div>
   );
 }
+
+export default Home;
