@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import org.ticketf_backend.model.Event;
 import org.ticketf_backend.status.EventStatus;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -18,6 +19,9 @@ public interface EventRepository extends JpaRepository<Event, Long> {
 
     @EntityGraph(attributePaths = {"eventArtists.artist", "organizer.user", "location.city"})
     Optional<Event> findById(Long eventId);
+
+    @EntityGraph(attributePaths = {"eventArtists.artist", "organizer.user", "location.city"})
+    List<Event> findAllByEventIdIn(List<Long> eventIds);
 
     @EntityGraph(attributePaths = {"location.city","organizer.user"})
     Page<Event> findAllByEventStatusAndStartDateGreaterThanEqualOrderByStartDateAsc(EventStatus eventStatus, LocalDateTime startDate, Pageable pageable);
@@ -42,4 +46,7 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @Modifying
     @Query("UPDATE Event e SET e.eventStatus = 'ARCHIVED' WHERE e.endDate < :thresholdDate AND e.eventStatus = 'PUBLISHED'")
     int archiveOldEvents(@Param("thresholdDate") LocalDateTime thresholdDate);
+
+    @EntityGraph(attributePaths = {"location.city"})
+    List<Event> findByEndDateBefore(LocalDateTime endDateAfter);
 }

@@ -61,6 +61,8 @@ public class TicketGenerationWorker {
             );
             emailEventPublisher.sendEmailEvent(order.getOrderId());
             redisTemplate.opsForZSet().incrementScore("ranking:cities", String.valueOf(cityId), 1.0);
+            redisTemplate.opsForZSet().incrementScore("ranking:events", String.valueOf(message.getEventId()), 1.0);
+            redisTemplate.opsForZSet().incrementScore("ranking:city:" + cityId + ":events", String.valueOf(message.getEventId()),1.0);
             for (Artist artist : artistsParticipating) {
                 String artistId = String.valueOf(artist.getArtistId());
                 redisTemplate.opsForZSet().incrementScore("ranking:artists", artistId, 1.0);

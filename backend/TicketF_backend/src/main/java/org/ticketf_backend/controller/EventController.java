@@ -16,6 +16,8 @@ import org.ticketf_backend.request.UpdateEventRequest;
 import org.ticketf_backend.service.CloudinaryService;
 import org.ticketf_backend.service.EventService;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/events")
 @RequiredArgsConstructor
@@ -26,6 +28,11 @@ public class EventController {
     @GetMapping
     public ResponseEntity<Page<EventDTO>> getLatestEvents(Pageable pageable) {
         return ResponseEntity.ok(eventService.getLatestEvents(pageable));
+    }
+
+    @GetMapping("/trending")
+    public ResponseEntity<List<EventDTO>> getTrendingEvents() {
+        return ResponseEntity.ok(eventService.getTrendingEvents());
     }
 
     @GetMapping("/{eventId}")

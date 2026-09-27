@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.ticketf_backend.dto.*;
@@ -17,11 +18,14 @@ import org.ticketf_backend.status.EventStatus;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class EventService {
+    static final int RECOMMENDATIONS_SIZE=10;
+    private final StringRedisTemplate redisTemplate;
     private final EventRepository eventRepository;
     private final ArtistRepository artistRepository;
     private final OrganizerRepository organizerRepository;
@@ -32,6 +36,20 @@ public class EventService {
     public Page<EventDTO> getLatestEvents(Pageable pageable) {
         LocalDateTime currentDate = LocalDateTime.now();
         return eventRepository.findAllByEventStatusAndStartDateGreaterThanEqualOrderByStartDateAsc(EventStatus.PUBLISHED,currentDate, pageable).map(this::mapEventToDTO);
+    }
+
+    public List<EventDTO> getTrendingEvents() {
+        List<Long> trendingEventsIds =  redisTemplate.opsForZSet().reverseRange("ranking:events",0,RECOMMENDATIONS_SIZE-1).stream().map(Long::parseLong).toList();
+        List<Event> events = eventRepository.findAllByEventIdIn(trendingEventsIds);
+        return trendingEventsIds.stream()
+                .map(id -> events.stream()
+                        .filter(e -> e.getEventId().equals(id))
+                        .findFirst()
+                        .orElse(null)
+                )
+                .filter(Objects::nonNull)
+                .map(this::mapEventToDTO)
+                .toList();
     }
 
     public Page<EventDTO> getLatestEventsByLocation(Long locationId, Pageable pageable) {
