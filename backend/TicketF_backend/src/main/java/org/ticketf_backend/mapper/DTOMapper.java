@@ -1,0 +1,291 @@
+package org.ticketf_backend.mapper;
+
+import org.ticketf_backend.dto.*;
+import org.ticketf_backend.model.*;
+import org.ticketf_backend.status.EventSeatStatus;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+
+public final class DTOMapper {
+
+    private DTOMapper() {
+        // Utility class
+    }
+
+    public static ArtistDTO toArtistDTO(Artist artist) {
+        if (artist == null) {
+            return null;
+        }
+        return new ArtistDTO(
+                artist.getArtistId(),
+                artist.getFirstName(),
+                artist.getLastName(),
+                artist.getBirthDate(),
+                artist.getBirthplace(),
+                artist.getDescription(),
+                artist.getImgId(),
+                artist.getImgUrl(),
+                artist.getEventArtists() != null ? artist.getEventArtists().stream().map(DTOMapper::toEventSummaryDTO).toList() : Collections.emptyList()
+        );
+    }
+
+    public static ArtistSummaryDTO toArtistSummaryDTO(Artist artist) {
+        if (artist == null) {
+            return null;
+        }
+        return new ArtistSummaryDTO(
+                artist.getArtistId(),
+                artist.getFirstName(),
+                artist.getLastName(),
+                artist.getBirthDate(),
+                artist.getBirthplace(),
+                artist.getDescription(),
+                artist.getImgId(),
+                artist.getImgUrl()
+        );
+    }
+
+    public static ArtistSummaryDTO toArtistSummaryDTO(EventArtist eventArtist) {
+        if (eventArtist == null) {
+            return null;
+        }
+        return toArtistSummaryDTO(eventArtist.getArtist());
+    }
+
+    public static CityDTO toCityDTO(City city) {
+        if (city == null) {
+            return null;
+        }
+        return new CityDTO(
+                city.getCityId(),
+                city.getCityCode(),
+                city.getCityName()
+        );
+    }
+
+    public static EventDTO toEventDTO(Event event) {
+        if (event == null) {
+            return null;
+        }
+        return new EventDTO(
+                event.getEventId(),
+                event.getName(),
+                event.getStartDate(),
+                event.getEndDate(),
+                event.getImgId(),
+                event.getImgUrl(),
+                toLocationSummaryDTO(event.getLocation()),
+                toOrganizerSummaryDTO(event.getOrganizer()),
+                event.getEventStatus(),
+                event.getDescription(),
+                event.getEventArtists() != null ? event.getEventArtists().stream().map(DTOMapper::toArtistSummaryDTO).toList() : Collections.emptyList()
+        );
+    }
+
+    public static EventSummaryDTO toEventSummaryDTO(Event event) {
+        if (event == null) {
+            return null;
+        }
+        return new EventSummaryDTO(
+                event.getEventId(),
+                event.getName(),
+                event.getStartDate(),
+                event.getEndDate(),
+                event.getImgId(),
+                event.getImgUrl(),
+                toLocationSummaryDTO(event.getLocation()),
+                event.getEventStatus(),
+                event.getDescription()
+        );
+    }
+
+    public static EventSummaryDTO toEventSummaryDTO(EventArtist eventArtist) {
+        if (eventArtist == null) {
+            return null;
+        }
+        return toEventSummaryDTO(eventArtist.getEvent());
+    }
+
+    public static EventSeatDTO toEventSeatDTO(EventSeat eventSeat, EventSeatStatus dynamicStatus) {
+        if (eventSeat == null) {
+            return null;
+        }
+        Seat seat = eventSeat.getSeat();
+        return new EventSeatDTO(
+                eventSeat.getId(),
+                dynamicStatus,
+                eventSeat.getPrice(),
+                seat != null ? seat.getSector() : null,
+                seat != null ? seat.getRowNumber() : null,
+                seat != null ? seat.getSeatNumber() : null
+        );
+    }
+
+    public static LocationDTO toLocationDTO(Location location) {
+        if (location == null) {
+            return null;
+        }
+        return new LocationDTO(
+                location.getLocationId(),
+                location.getName(),
+                location.getStreet(),
+                toCityDTO(location.getCity()),
+                location.getImgId(),
+                location.getImgUrl()
+        );
+    }
+
+    public static LocationSummaryDTO toLocationSummaryDTO(Location location) {
+        if (location == null) {
+            return null;
+        }
+        return new LocationSummaryDTO(
+                location.getLocationId(),
+                location.getName(),
+                location.getStreet(),
+                toCityDTO(location.getCity()),
+                location.getImgId(),
+                location.getImgUrl()
+        );
+    }
+
+    public static OrderDTO toOrderDTO(Order order) {
+        if (order == null) {
+            return null;
+        }
+        User user = order.getUser();
+        UserSummaryDTO userSummary = toUserSummaryDTO(user);
+
+        List<SeatSummaryDTO> seats = order.getOrderItems() != null ? order.getOrderItems().stream()
+                .map(OrderItem::getEventSeat)
+                .filter(Objects::nonNull)
+                .map(DTOMapper::toSeatSummaryDTO)
+                .toList() : Collections.emptyList();
+
+        return new OrderDTO(
+                order.getOrderId(),
+                order.getStatus(),
+                order.getTotalAmount(),
+                order.getCreatedAt(),
+                userSummary,
+                seats
+        );
+    }
+
+    public static OrganizerDTO toOrganizerDTO(Organizer organizer) {
+        if (organizer == null) {
+            return null;
+        }
+        return new OrganizerDTO(
+                organizer.getOrganizerId(),
+                organizer.getShortName(),
+                organizer.getFullName(),
+                organizer.getImgId(),
+                organizer.getImgUrl()
+        );
+    }
+
+    public static OrganizerSummaryDTO toOrganizerSummaryDTO(Organizer organizer) {
+        if (organizer == null) {
+            return null;
+        }
+        return new OrganizerSummaryDTO(
+                organizer.getOrganizerId(),
+                organizer.getShortName(),
+                organizer.getFullName(),
+                organizer.getImgId(),
+                organizer.getImgUrl()
+        );
+    }
+
+    public static SeatDTO toSeatDTO(Seat seat) {
+        if (seat == null) {
+            return null;
+        }
+        return new SeatDTO(
+                seat.getSeatId(),
+                toLocationSummaryDTO(seat.getLocation()),
+                seat.getSector(),
+                seat.getRowNumber(),
+                seat.getSeatNumber()
+        );
+    }
+
+    public static SeatSummaryDTO toSeatSummaryDTO(EventSeat eventSeat) {
+        if (eventSeat == null) {
+            return null;
+        }
+        Seat seat = eventSeat.getSeat();
+        return new SeatSummaryDTO(
+                seat != null ? seat.getSeatId() : null,
+                seat != null ? seat.getSector() : null,
+                seat != null ? seat.getRowNumber() : null,
+                seat != null ? seat.getSeatNumber() : null,
+                eventSeat.getPrice()
+        );
+    }
+
+    public static SeatSummaryDTO toSeatSummaryDTO(Seat seat, BigDecimal price) {
+        if (seat == null) {
+            return null;
+        }
+        return new SeatSummaryDTO(
+                seat.getSeatId(),
+                seat.getSector(),
+                seat.getRowNumber(),
+                seat.getSeatNumber(),
+                price
+        );
+    }
+
+    public static UserDTO toUserDTO(User user) {
+        if (user == null) {
+            return null;
+        }
+        Long organizerId = user.getOrganizerProfile() != null ? user.getOrganizerProfile().getOrganizerId() : null;
+        return new UserDTO(
+                user.getEmail(),
+                user.getFirstName(),
+                user.getLastName(),
+                organizerId
+        );
+    }
+
+    public static UserSummaryDTO toUserSummaryDTO(User user) {
+        if (user == null) {
+            return null;
+        }
+        return new UserSummaryDTO(
+                user.getUserId(),
+                user.getFirstName(),
+                user.getLastName(),
+                user.getEmail()
+        );
+    }
+
+    public static CartDTO toCartDTO(Event event, List<EventSeat> eventSeats) {
+        CartDTO cartDTO = new CartDTO();
+        cartDTO.setEvent(toEventSummaryDTO(event));
+
+        List<SeatSummaryDTO> seats = new ArrayList<>();
+        BigDecimal totalPrice = BigDecimal.ZERO;
+
+        if (eventSeats != null) {
+            for (EventSeat eventSeat : eventSeats) {
+                BigDecimal price = eventSeat.getPrice();
+                if (price != null) {
+                    totalPrice = totalPrice.add(price);
+                }
+                seats.add(toSeatSummaryDTO(eventSeat));
+            }
+        }
+
+        cartDTO.setSeats(seats);
+        cartDTO.setTotalAmount(totalPrice);
+        return cartDTO;
+    }
+}

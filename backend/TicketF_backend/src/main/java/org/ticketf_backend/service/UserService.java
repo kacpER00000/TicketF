@@ -5,6 +5,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.ticketf_backend.dto.UserDTO;
+import org.ticketf_backend.mapper.DTOMapper;
 import org.ticketf_backend.model.Organizer;
 import org.ticketf_backend.model.Role;
 import org.ticketf_backend.model.User;
@@ -74,7 +75,7 @@ public class UserService {
         userToUpdate.setEmail(updateRequest.getEmail());
         userToUpdate.setPassword(passwordEncoder.encode(updateRequest.getPassword()));
         userRepository.save(userToUpdate);
-        return mapToDTO(userToUpdate);
+        return DTOMapper.toUserDTO(userToUpdate);
     }
     public void deleteUser(UUID loggedUserId) {
         User userToDelete = getUserEntity(loggedUserId);
@@ -83,11 +84,7 @@ public class UserService {
 
     public UserDTO getUserById(UUID loggedUserId) {
         User userToGet = getUserEntity(loggedUserId);
-        return mapToDTO(userToGet);
-    }
-
-    private UserDTO mapToDTO(User user) {
-        return new UserDTO(user.getEmail(),user.getFirstName(), user.getLastName(), user.getOrganizerProfile().getOrganizerId());
+        return DTOMapper.toUserDTO(userToGet);
     }
 
     private User getUserEntity(UUID userId) {

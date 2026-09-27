@@ -5,9 +5,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.ticketf_backend.dto.ArtistDTO;
-import org.ticketf_backend.dto.CityDTO;
-import org.ticketf_backend.dto.EventSummaryDTO;
-import org.ticketf_backend.dto.LocationSummaryDTO;
+import org.ticketf_backend.mapper.DTOMapper;
 import org.ticketf_backend.model.*;
 import org.ticketf_backend.repository.ArtistRepository;
 import org.ticketf_backend.request.AddArtistRequest;
@@ -26,7 +24,7 @@ public class ArtistService {
 
     public ArtistDTO getArtistById(Long artistId) {
         return artistRepository.findById(artistId)
-                .map(this::mapArtistToDTO)
+                .map(DTOMapper::toArtistDTO)
                 .orElseThrow(() -> new NoSuchElementException("Artist with this ID doesn't exist"));
     }
 
@@ -46,7 +44,7 @@ public class ArtistService {
         artist.setImgUrl(artistRequest.getImgUrl());
 
         Artist savedArtist = artistRepository.save(artist);
-        return mapArtistToDTO(savedArtist);
+        return DTOMapper.toArtistDTO(savedArtist);
     }
 
     @Transactional
@@ -79,7 +77,7 @@ public class ArtistService {
             artist.setImgUrl(artistRequest.getImgUrl());
         }
 
-        return mapArtistToDTO(artist);
+        return DTOMapper.toArtistDTO(artist);
     }
 
     @Transactional(readOnly = true)
@@ -94,50 +92,7 @@ public class ArtistService {
                         .findFirst()
                         .orElse(null))
                 .filter(Objects::nonNull)
-                .map(this::mapArtistToDTO)
+                .map(DTOMapper::toArtistDTO)
                 .toList();
-    }
-
-    private ArtistDTO mapArtistToDTO(Artist artist) {
-        return new ArtistDTO(
-                artist.getArtistId(),
-                artist.getFirstName(),
-                artist.getLastName(),
-                artist.getBirthDate(),
-                artist.getBirthplace(),
-                artist.getDescription(),
-                artist.getImgId(),
-                artist.getImgUrl(),
-                artist.getEventArtists().stream().map(this::mapEventToDTO).toList()
-
-        );
-    }
-
-    private EventSummaryDTO mapEventToDTO(EventArtist eventArtist) {
-        Event event =  eventArtist.getEvent();
-        Location location = event.getLocation();
-        City city = location.getCity();
-        return new EventSummaryDTO(
-                event.getEventId(),
-                event.getName(),
-                event.getStartDate(),
-                event.getEndDate(),
-                event.getImgId(),
-                event.getImgUrl(),
-                new LocationSummaryDTO(
-                        location.getLocationId(),
-                        location.getName(),
-                        location.getStreet(),
-                        new CityDTO(
-                                city.getCityId(),
-                                city.getCityCode(),
-                                city.getCityName()
-                        ),
-                        location.getImgId(),
-                        location.getImgUrl()
-                ),
-                event.getEventStatus(),
-                event.getDescription()
-        );
     }
 }

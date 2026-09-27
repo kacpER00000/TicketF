@@ -10,15 +10,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.ticketf_backend.dto.CreateOrderDTO;
 import org.ticketf_backend.dto.OrderDTO;
-import org.ticketf_backend.dto.SeatSummaryDTO;
-import org.ticketf_backend.dto.UserSummaryDTO;
 import org.ticketf_backend.event.OrderCreatedEvent;
 import org.ticketf_backend.event.OrderExpiredEvent;
 import org.ticketf_backend.event.PaymentCancelledEvent;
+import org.ticketf_backend.mapper.DTOMapper;
 import org.ticketf_backend.model.EventSeat;
 import org.ticketf_backend.model.Order;
 import org.ticketf_backend.model.OrderItem;
-import org.ticketf_backend.model.Seat;
 import org.ticketf_backend.model.User;
 import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.repository.EventSeatRepository;
@@ -29,10 +27,8 @@ import org.ticketf_backend.status.OrderStatus;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.Objects;
 import java.util.UUID;
 
 @Slf4j
@@ -59,7 +55,7 @@ public class OrderService {
             throw new IllegalAccessError("Invalid logged user ID");
         }
 
-        return mapToOrderDTO(order);
+        return DTOMapper.toOrderDTO(order);
     }
 
     @Transactional(readOnly = true)
@@ -67,42 +63,8 @@ public class OrderService {
         log.info("Fetching all orders for user: {}", loggedUserId);
         List<Order> orders = orderRepository.findByUser_UserId(loggedUserId);
         return orders.stream()
-                .map(this::mapToOrderDTO)
+                .map(DTOMapper::toOrderDTO)
                 .toList();
-    }
-
-    private OrderDTO mapToOrderDTO(Order order) {
-        User user = order.getUser();
-        UserSummaryDTO userSummary = user != null ? new UserSummaryDTO(
-                user.getUserId(),
-                user.getFirstName(),
-                user.getLastName(),
-                user.getEmail()
-        ) : null;
-
-        List<SeatSummaryDTO> seats = order.getOrderItems() != null ? order.getOrderItems().stream()
-                .map(OrderItem::getEventSeat)
-                .filter(Objects::nonNull)
-                .map(eventSeat -> {
-                    Seat seat = eventSeat.getSeat();
-                    return new SeatSummaryDTO(
-                            seat != null ? seat.getSeatId() : null,
-                            seat != null ? seat.getSector() : null,
-                            seat != null ? seat.getRowNumber() : null,
-                            seat != null ? seat.getSeatNumber() : null,
-                            eventSeat.getPrice()
-                    );
-                })
-                .toList() : Collections.emptyList();
-
-        return new OrderDTO(
-                order.getOrderId(),
-                order.getStatus(),
-                order.getTotalAmount(),
-                order.getCreatedAt(),
-                userSummary,
-                seats
-        );
     }
 
     @Transactional

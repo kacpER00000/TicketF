@@ -5,6 +5,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.ticketf_backend.dto.CityDTO;
+import org.ticketf_backend.mapper.DTOMapper;
 import org.ticketf_backend.model.City;
 import org.ticketf_backend.repository.CityRepository;
 import org.ticketf_backend.request.AddCityRequest;
@@ -22,11 +23,11 @@ public class CityService {
     private final StringRedisTemplate redisTemplate;
 
     public List<CityDTO> getAllCities(){
-        return cityRepository.findAll().stream().map(this::mapToDTO).toList();
+        return cityRepository.findAll().stream().map(DTOMapper::toCityDTO).toList();
     }
 
     public CityDTO getCityById(Long cityId){
-        return cityRepository.findById(cityId).map(this::mapToDTO).orElseThrow(() -> new NoSuchElementException("City with this ID don't exists"));
+        return cityRepository.findById(cityId).map(DTOMapper::toCityDTO).orElseThrow(() -> new NoSuchElementException("City with this ID don't exists"));
     }
 
     public CityDTO addCity(AddCityRequest cityRequest){
@@ -34,7 +35,7 @@ public class CityService {
             throw new IllegalArgumentException("This city already exists");
         }
         City city = new City(cityRequest.getCityCode(), cityRequest.getCityName());
-        return mapToDTO(cityRepository.save(city));
+        return DTOMapper.toCityDTO(cityRepository.save(city));
     }
 
     @Transactional
@@ -46,7 +47,7 @@ public class CityService {
         if(cityRequest.getCityName() != null){
             city.setCityName(cityRequest.getCityName());
         }
-        return mapToDTO(city);
+        return DTOMapper.toCityDTO(city);
     }
 
     @Transactional(readOnly = true)
@@ -61,11 +62,7 @@ public class CityService {
                         .findFirst()
                         .orElse(null))
                 .filter(Objects::nonNull)
-                .map(this::mapToDTO)
+                .map(DTOMapper::toCityDTO)
                 .toList();
-    }
-
-    private CityDTO mapToDTO(City city){
-        return new CityDTO(city.getCityId(),city.getCityCode(),city.getCityName());
     }
 }

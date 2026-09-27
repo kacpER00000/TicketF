@@ -9,6 +9,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.ticketf_backend.dto.*;
+import org.ticketf_backend.mapper.DTOMapper;
 import org.ticketf_backend.model.*;
 import org.ticketf_backend.repository.*;
 import org.ticketf_backend.request.AddEventRequest;
@@ -35,7 +36,7 @@ public class EventService {
 
     public Page<EventDTO> getLatestEvents(Pageable pageable) {
         LocalDateTime currentDate = LocalDateTime.now();
-        return eventRepository.findAllByEventStatusAndStartDateGreaterThanEqualOrderByStartDateAsc(EventStatus.PUBLISHED,currentDate, pageable).map(this::mapEventToDTO);
+        return eventRepository.findAllByEventStatusAndStartDateGreaterThanEqualOrderByStartDateAsc(EventStatus.PUBLISHED,currentDate, pageable).map(DTOMapper::toEventDTO);
     }
 
     public List<EventDTO> getTrendingEvents() {
@@ -48,28 +49,28 @@ public class EventService {
                         .orElse(null)
                 )
                 .filter(Objects::nonNull)
-                .map(this::mapEventToDTO)
+                .map(DTOMapper::toEventDTO)
                 .toList();
     }
 
     public Page<EventDTO> getLatestEventsByLocation(Long locationId, Pageable pageable) {
         LocalDateTime currentDate = LocalDateTime.now();
-        return eventRepository.findByLocation_LocationIdAndEventStatusAndStartDateGreaterThanEqualOrderByStartDateAsc(locationId, EventStatus.PUBLISHED,currentDate, pageable).map(this::mapEventToDTO);
+        return eventRepository.findByLocation_LocationIdAndEventStatusAndStartDateGreaterThanEqualOrderByStartDateAsc(locationId, EventStatus.PUBLISHED,currentDate, pageable).map(DTOMapper::toEventDTO);
     }
 
     public Page<EventDTO> getLatestEventsByOrganizer(Long organizerId, Pageable pageable) {
         LocalDateTime currentDate = LocalDateTime.now();
-        return eventRepository.findByOrganizer_OrganizerIdAndEventStatusAndStartDateGreaterThanEqualOrderByStartDateAsc(organizerId, EventStatus.PUBLISHED, currentDate, pageable).map(this::mapEventToDTO);
+        return eventRepository.findByOrganizer_OrganizerIdAndEventStatusAndStartDateGreaterThanEqualOrderByStartDateAsc(organizerId, EventStatus.PUBLISHED, currentDate, pageable).map(DTOMapper::toEventDTO);
     }
 
     public Page<EventDTO> getAllEventsByOrganizer(Long organizerId, Pageable pageable) {
         LocalDateTime currentDate = LocalDateTime.now();
-        return eventRepository.findByOrganizer_OrganizerIdAndStartDateGreaterThanEqualOrderByStartDateAsc(organizerId,currentDate, pageable).map(this::mapEventToDTO);
+        return eventRepository.findByOrganizer_OrganizerIdAndStartDateGreaterThanEqualOrderByStartDateAsc(organizerId,currentDate, pageable).map(DTOMapper::toEventDTO);
     }
 
     public EventDTO getEventById(Long eventId) {
         Event event = eventRepository.findById(eventId).orElseThrow(() -> new NoSuchElementException("Event with this ID does not exist"));
-        return mapEventToDTO(event);
+        return DTOMapper.toEventDTO(event);
     }
 
     @Transactional
@@ -81,7 +82,7 @@ public class EventService {
         Location location = locationRepository.findById(addEventRequest.getLocationId()).orElseThrow(() -> new NoSuchElementException("Location with this ID does not exist"));
         Event event = new Event(addEventRequest.getName(), addEventRequest.getStartDate(), addEventRequest.getEndDate(), location, organizer, addEventRequest.getDescription(), addEventRequest.getImgUrl(), addEventRequest.getImgId());
         Event savedEvent = eventRepository.save(event);
-        return mapEventToDTO(savedEvent);
+        return DTOMapper.toEventDTO(savedEvent);
     }
 
     @Transactional
@@ -119,7 +120,7 @@ public class EventService {
             event.setImgUrl(updateEventRequest.getImgUrl());
             event.setImgId(updateEventRequest.getImgId());
         }
-        return mapEventToDTO(event);
+        return DTOMapper.toEventDTO(event);
     }
 
     @Transactional
@@ -141,7 +142,7 @@ public class EventService {
         EventArtist entry = new EventArtist(event,artist);
         EventArtist savedArtist = eventArtistRepository.save(entry);
         event.addEventArtist(savedArtist);
-        return mapEventToDTO(event);
+        return DTOMapper.toEventDTO(event);
     }
 
     @Transactional
@@ -153,7 +154,7 @@ public class EventService {
         }
         event.removeEventArtist(eventArtist);
         eventArtistRepository.delete(eventArtist);
-        return mapEventToDTO(event);
+        return DTOMapper.toEventDTO(event);
     }
 
     @Transactional
@@ -189,45 +190,5 @@ public class EventService {
             throw new AccessDeniedException("You don't have permission to update this event");
         }
         return event;
-    }
-
-    private EventDTO mapEventToDTO(Event event){
-        return new EventDTO(
-                event.getEventId(),
-                event.getName(),
-                event.getStartDate(),
-                event.getEndDate(),
-                event.getImgId(),
-                event.getImgUrl(),
-                mapLocationToSummaryDTO(event.getLocation()),
-                mapOrganizerToSummaryDTO(event.getOrganizer()),
-                event.getEventStatus(),event.getDescription(),
-                event.getEventArtists().stream().map(this::mapArtistToSummaryDTO).toList()
-        );
-    }
-
-    private LocationSummaryDTO mapLocationToSummaryDTO(Location location){
-        City city = location.getCity();
-        return new LocationSummaryDTO(location.getLocationId(), location.getName(), location.getStreet(), new CityDTO(
-                city.getCityId(), city.getCityCode(), city.getCityName()
-        ), location.getImgId(), location.getImgUrl());
-    }
-
-    private OrganizerSummaryDTO mapOrganizerToSummaryDTO(Organizer organizer){
-        return new OrganizerSummaryDTO(organizer.getOrganizerId(), organizer.getShortName(), organizer.getFullName(), organizer.getImgId(), organizer.getImgUrl());
-    }
-
-    private ArtistSummaryDTO mapArtistToSummaryDTO(EventArtist eventArtist){
-        Artist artist = eventArtist.getArtist();
-        return new ArtistSummaryDTO(
-                artist.getArtistId(),
-                artist.getFirstName(),
-                artist.getLastName(),
-                artist.getBirthDate(),
-                artist.getBirthplace(),
-                artist.getDescription(),
-                artist.getImgId(),
-                artist.getImgUrl()
-        );
     }
 }

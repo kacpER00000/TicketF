@@ -6,6 +6,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.ticketf_backend.dto.EventSeatDTO;
+import org.ticketf_backend.mapper.DTOMapper;
 import org.ticketf_backend.model.Event;
 import org.ticketf_backend.model.EventSeat;
 import org.ticketf_backend.model.Seat;
@@ -45,7 +46,7 @@ public class EventSeatService {
             EventSeatStatus finalStatus = (isLockedInRedis && eventSeat.getStatus() == EventSeatStatus.FREE)
                     ? EventSeatStatus.RESERVED
                     : eventSeat.getStatus();
-            result.add(mapEventSeatToDTO(eventSeat, finalStatus));
+            result.add(DTOMapper.toEventSeatDTO(eventSeat, finalStatus));
         }
         return result;
     }
@@ -148,7 +149,7 @@ public class EventSeatService {
         }).toList();
 
         List<EventSeat> newEventSeats = eventSeatRepository.saveAll(eventSeats);
-        return newEventSeats.stream().map(eventSeat -> mapEventSeatToDTO(eventSeat, EventSeatStatus.FREE)).toList();
+        return newEventSeats.stream().map(eventSeat -> DTOMapper.toEventSeatDTO(eventSeat, EventSeatStatus.FREE)).toList();
     }
 
     private List<EventSeatDTO> deleteSeatsFromEvent(Event event, List<EventSeat> eventSeatsToDelete) {
@@ -160,20 +161,8 @@ public class EventSeatService {
         List<EventSeat> eventSeats = event.getEventSeats();
         if (eventSeats != null) {
             eventSeats.removeAll(eventSeatsToDelete);
-            return eventSeats.stream().map(es -> mapEventSeatToDTO(es, es.getStatus())).toList();
+            return eventSeats.stream().map(es -> DTOMapper.toEventSeatDTO(es, es.getStatus())).toList();
         }
         return Collections.emptyList();
-    }
-
-    private EventSeatDTO mapEventSeatToDTO(EventSeat eventSeat, EventSeatStatus dynamicStatus) {
-        Seat seat = eventSeat.getSeat();
-        return new EventSeatDTO(
-                eventSeat.getId(),
-                dynamicStatus,
-                eventSeat.getPrice(),
-                seat.getSector(),
-                seat.getRowNumber(),
-                seat.getSeatNumber()
-        );
     }
 }

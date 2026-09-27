@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.ticketf_backend.dto.*;
 import org.ticketf_backend.event.SeatLockedEvent;
 import org.ticketf_backend.event.SeatUnlockedEvent;
+import org.ticketf_backend.mapper.DTOMapper;
 import org.ticketf_backend.model.*;
 import org.ticketf_backend.redis.CartItemRedisModel;
 import org.ticketf_backend.redis.CartRedisModel;
@@ -50,7 +51,10 @@ public class CartService {
             log.error("Failed to serialize cart", e);
             throw new RuntimeException("Internal server error");
         }
-        return mapToDTO(cart);
+
+        Event event = getEventEntity(cart.getEventId());
+        List<EventSeat> eventSeats = eventSeatRepository.findAllById(cart.getEventSeatIds());
+        return DTOMapper.toCartDTO(event, eventSeats);
     }
 
     public void addSeats(AddToCartRequest addToCartRequest, UUID loggedUserId) {
@@ -125,69 +129,8 @@ public class CartService {
         }
     }
 
-    private CartDTO mapToDTO(CartRedisModel cart) {
-        Event event = getEventEntity(cart.getEventId());
-
-        CartDTO cartDTO = new CartDTO();
-        cartDTO.setEvent(mapEventToDTO(event));
-
-        List<SeatSummaryDTO> seats = new ArrayList<>();
-        BigDecimal totalPrice = BigDecimal.ZERO;
-
-        List<EventSeat> eventSeats = eventSeatRepository.findAllById(cart.getEventSeatIds());
-
-        for (EventSeat eventSeat : eventSeats) {
-            BigDecimal price = eventSeat.getPrice();
-            totalPrice = totalPrice.add(price);
-            Seat seat = eventSeat.getSeat();
-            seats.add(
-                    new SeatSummaryDTO(
-                            seat.getSeatId(),
-                            seat.getSector(),
-                            seat.getRowNumber(),
-                            seat.getSeatNumber(),
-                            price
-                    )
-            );
-        }
-
-        cartDTO.setSeats(seats);
-        cartDTO.setTotalAmount(totalPrice);
-        return cartDTO;
-    }
-
     private Event getEventEntity(Long eventId){
         return eventRepository.findById(eventId)
                 .orElseThrow(() -> new NoSuchElementException("Event with this ID does not exist"));
-    }
-
-    private EventSummaryDTO mapEventToDTO(Event event) {
-        return new EventSummaryDTO(
-                event.getEventId(),
-                event.getName(),
-                event.getStartDate(),
-                event.getEndDate(),
-                event.getImgId(),
-                event.getImgUrl(),
-                mapLocationToSummaryDTO(event.getLocation()),
-                event.getEventStatus(),
-                event.getDescription()
-        );
-    }
-
-    private LocationSummaryDTO mapLocationToSummaryDTO(Location location) {
-        City city = location.getCity();
-        return new LocationSummaryDTO(
-                location.getLocationId(),
-                location.getName(),
-                location.getStreet(),
-                new CityDTO(
-                        city.getCityId(),
-                        city.getCityCode(),
-                        city.getCityName()
-                ),
-                location.getImgId(),
-                location.getImgUrl()
-        );
     }
 }

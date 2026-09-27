@@ -3,8 +3,8 @@ package org.ticketf_backend.service;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.ticketf_backend.dto.CityDTO;
 import org.ticketf_backend.dto.LocationDTO;
+import org.ticketf_backend.mapper.DTOMapper;
 import org.ticketf_backend.model.City;
 import org.ticketf_backend.model.Location;
 import org.ticketf_backend.repository.CityRepository;
@@ -22,12 +22,12 @@ public class LocationService {
     private final CityRepository cityRepository;
 
     public List<LocationDTO> getAllLocations() {
-        return locationRepository.findAll().stream().map(this::mapToDTO).toList();
+        return locationRepository.findAll().stream().map(DTOMapper::toLocationDTO).toList();
     }
 
     public LocationDTO getLocationById(Long locationId) {
         return locationRepository.findById(locationId)
-                .map(this::mapToDTO)
+                .map(DTOMapper::toLocationDTO)
                 .orElseThrow(() -> new NoSuchElementException("Location with this ID doesn't exist"));
     }
 
@@ -35,7 +35,7 @@ public class LocationService {
         if (!cityRepository.existsById(cityId)) {
             throw new NoSuchElementException("City with this ID doesn't exist");
         }
-        return locationRepository.findByCity_CityId(cityId).stream().map(this::mapToDTO).toList();
+        return locationRepository.findByCity_CityId(cityId).stream().map(DTOMapper::toLocationDTO).toList();
     }
 
     @Transactional
@@ -49,7 +49,7 @@ public class LocationService {
 
         Location location = new Location(city, locationRequest.getStreet(), locationRequest.getName(), locationRequest.getImgUrl(), locationRequest.getImgId());
         Location savedLocation = locationRepository.save(location);
-        return mapToDTO(savedLocation);
+        return DTOMapper.toLocationDTO(savedLocation);
     }
 
     @Transactional
@@ -76,25 +76,6 @@ public class LocationService {
             location.setImgUrl(locationRequest.getImgUrl());
         }
 
-        return mapToDTO(location);
-    }
-
-    private LocationDTO mapToDTO(Location location) {
-        CityDTO cityDTO = null;
-        if (location.getCity() != null) {
-            cityDTO = new CityDTO(
-                    location.getCity().getCityId(),
-                    location.getCity().getCityCode(),
-                    location.getCity().getCityName()
-            );
-        }
-        return new LocationDTO(
-                location.getLocationId(),
-                location.getName(),
-                location.getStreet(),
-                cityDTO,
-                location.getImgId(),
-                location.getImgUrl()
-        );
+        return DTOMapper.toLocationDTO(location);
     }
 }

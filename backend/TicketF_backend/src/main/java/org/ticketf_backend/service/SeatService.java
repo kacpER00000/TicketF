@@ -3,10 +3,8 @@ package org.ticketf_backend.service;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.ticketf_backend.dto.CityDTO;
-import org.ticketf_backend.dto.LocationSummaryDTO;
 import org.ticketf_backend.dto.SeatDTO;
-import org.ticketf_backend.model.City;
+import org.ticketf_backend.mapper.DTOMapper;
 import org.ticketf_backend.model.Location;
 import org.ticketf_backend.model.Seat;
 import org.ticketf_backend.repository.LocationRepository;
@@ -16,7 +14,6 @@ import org.ticketf_backend.request.AddSeatsRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -38,7 +35,7 @@ public class SeatService {
             throw new NoSuchElementException("Location with this ID doesn't exist");
         }
         return seatRepository.findByLocation_LocationId(locationId).stream()
-                .map(this::mapToDTO)
+                .map(DTOMapper::toSeatDTO)
                 .toList();
     }
 
@@ -47,7 +44,7 @@ public class SeatService {
             throw new NoSuchElementException("Location with this ID doesn't exist");
         }
         return seatRepository.findByLocation_LocationIdAndSector(locationId, sector).stream()
-                .map(this::mapToDTO)
+                .map(DTOMapper::toSeatDTO)
                 .toList();
     }
 
@@ -56,13 +53,13 @@ public class SeatService {
             throw new NoSuchElementException("Location with this ID doesn't exist");
         }
         return seatRepository.findByLocation_LocationIdAndSectorAndRowNumber(locationId, sector, rowNumber).stream()
-                .map(this::mapToDTO)
+                .map(DTOMapper::toSeatDTO)
                 .toList();
     }
 
     public SeatDTO getSeatById(Long seatId) {
         return seatRepository.findById(seatId)
-                .map(this::mapToDTO)
+                .map(DTOMapper::toSeatDTO)
                 .orElseThrow(() -> new NoSuchElementException("Seat with this ID doesn't exist"));
     }
 
@@ -89,7 +86,7 @@ public class SeatService {
         }
 
         List<Seat> savedSeats = seatRepository.saveAll(seatsToSave);
-        return savedSeats.stream().map(this::mapToDTO).toList();
+        return savedSeats.stream().map(DTOMapper::toSeatDTO).toList();
     }
 
     @Transactional
@@ -112,29 +109,5 @@ public class SeatService {
             return;
         }
         throw new IllegalArgumentException("Seats Ids cannot be null or empty");
-    }
-
-    private SeatDTO mapToDTO(Seat seat) {
-        Location location = seat.getLocation();
-        City city = location.getCity();
-        return new SeatDTO(
-                seat.getSeatId(),
-                new LocationSummaryDTO(
-                        location.getLocationId(),
-                        location.getName(),
-                        location.getStreet(),
-                        new CityDTO(
-                                city.getCityId(),
-                                city.getCityCode(),
-                                city.getCityName()
-                        ),
-                        location.getImgId(),
-                        location.getImgUrl()
-
-                ),
-                seat.getSector(),
-                seat.getRowNumber(),
-                seat.getSeatNumber()
-        );
     }
 }

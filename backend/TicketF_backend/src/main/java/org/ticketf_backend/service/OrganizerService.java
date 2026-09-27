@@ -4,6 +4,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.ticketf_backend.dto.OrganizerDTO;
+import org.ticketf_backend.mapper.DTOMapper;
 import org.ticketf_backend.model.Organizer;
 import org.ticketf_backend.repository.OrganizerRepository;
 import org.ticketf_backend.request.AddOrganizerRequest;
@@ -16,11 +17,11 @@ import java.util.NoSuchElementException;
 public class OrganizerService {
     private final OrganizerRepository organizerRepository;
     public List<OrganizerDTO> getAllOrganizers(){
-        return organizerRepository.findAll().stream().map(this::mapToDTO).toList();
+        return organizerRepository.findAll().stream().map(DTOMapper::toOrganizerDTO).toList();
     }
 
     public OrganizerDTO getOrganizerById(Long organizerId){
-        return this.organizerRepository.findById(organizerId).map(this::mapToDTO).orElseThrow(() -> new NoSuchElementException("Organizer with this ID doesn't exists"));
+        return this.organizerRepository.findById(organizerId).map(DTOMapper::toOrganizerDTO).orElseThrow(() -> new NoSuchElementException("Organizer with this ID doesn't exists"));
     }
 
     @Transactional
@@ -36,11 +37,6 @@ public class OrganizerService {
             organizer.setImgId(organizerRequest.getImgId());
             organizer.setImgUrl(organizerRequest.getImgUrl());
         }
-        return mapToDTO(organizer);
-    }
-
-
-    private OrganizerDTO mapToDTO(Organizer organizer){
-        return new OrganizerDTO(organizer.getOrganizerId(), organizer.getShortName(),organizer.getFullName(),organizer.getImgId(),organizer.getImgUrl());
+        return DTOMapper.toOrganizerDTO(organizer);
     }
 }
