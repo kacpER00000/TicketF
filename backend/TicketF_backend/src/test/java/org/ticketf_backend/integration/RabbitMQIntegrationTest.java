@@ -25,6 +25,7 @@ import org.ticketf_backend.model.*;
 import org.ticketf_backend.rabbitmq.message.PaymentMessage;
 import org.ticketf_backend.rabbitmq.message.SendEmailMessage;
 import org.ticketf_backend.rabbitmq.publisher.EmailEventPublisher;
+import org.ticketf_backend.repository.EventRepository;
 import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.service.PaymentProcessingFacade;
 
@@ -60,6 +61,9 @@ public class RabbitMQIntegrationTest {
     private PaymentProcessingFacade paymentProcessingFacade;
     @MockitoBean
     private OrderRepository orderRepository;
+
+    @MockitoBean
+    private EventRepository eventRepository;
     @MockitoBean
     private EmailEventPublisher emailEventPublisher;
 
@@ -74,6 +78,8 @@ public class RabbitMQIntegrationTest {
         String stripeEventId = "evt_12345";
         Long eventId = 1L;
         Long seatId = 99L;
+        Long cityId=199L;
+        Long locationId=299L;
 
         Order order = mock(Order.class);
         when(order.getOrderId()).thenReturn(orderId);
@@ -90,7 +96,16 @@ public class RabbitMQIntegrationTest {
         when(orderItem.getEventSeat()).thenReturn(eventSeat);
         when(order.getOrderItems()).thenReturn(List.of(orderItem));
 
+        City city = mock(City.class);
+        when(city.getCityId()).thenReturn(cityId);
+
+        Location location = mock(Location.class);
+        when(location.getCity()).thenReturn(city);
+        when(location.getLocationId()).thenReturn(locationId);
+        when(event.getLocation()).thenReturn(location);
+
         when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.of(order));
+        when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
 
         String lockKey = "lock:event:"+eventId+":seat:"+seatId;
         redisTemplate.opsForValue().set(lockKey, userId);
