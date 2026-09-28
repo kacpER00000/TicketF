@@ -11,7 +11,7 @@ public class LocationDTO {
     private Long locationId;
     private String name;
     private String street;
-    private CityDTO city;
+    private CitySummaryDTO city;
     private String imgId;
     private String imgUrl;
 }

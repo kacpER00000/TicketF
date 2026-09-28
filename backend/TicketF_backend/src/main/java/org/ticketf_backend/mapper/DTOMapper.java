@@ -56,14 +56,32 @@ public final class DTOMapper {
         return toArtistSummaryDTO(eventArtist.getArtist());
     }
 
-    public static CityDTO toCityDTO(City city) {
+    public static CityDTO toCityDTO(City city, List<Location> locations, List<Event> trendingEvents, List<Event> allEvents) {
         if (city == null) {
             return null;
         }
         return new CityDTO(
                 city.getCityId(),
                 city.getCityCode(),
-                city.getCityName()
+                city.getCityName(),
+                city.getImgUrl(),
+                city.getImgId(),
+                locations.stream().map(DTOMapper::toLocationBasicDTO).toList(),
+                trendingEvents.stream().map(DTOMapper::toEventSummaryDTO).toList(),
+                allEvents.stream().map(DTOMapper::toEventSummaryDTO).toList()
+        );
+    }
+
+    public static CitySummaryDTO toCitySummaryDTO(City city) {
+        if (city == null) {
+            return null;
+        }
+        return new CitySummaryDTO(
+                city.getCityId(),
+                city.getCityCode(),
+                city.getCityName(),
+                city.getImgUrl(),
+                city.getImgId()
         );
     }
 
@@ -133,9 +151,22 @@ public final class DTOMapper {
                 location.getLocationId(),
                 location.getName(),
                 location.getStreet(),
-                toCityDTO(location.getCity()),
+                toCitySummaryDTO(location.getCity()),
                 location.getImgId(),
                 location.getImgUrl()
+        );
+    }
+
+    public static LocationBasicDTO toLocationBasicDTO(Location location) {
+        if (location == null) {
+            return null;
+        }
+        return new LocationBasicDTO(
+            location.getLocationId(),
+            location.getName(),
+            location.getStreet(),
+            location.getImgId(),
+            location.getImgUrl()
         );
     }
 
@@ -147,7 +178,7 @@ public final class DTOMapper {
                 location.getLocationId(),
                 location.getName(),
                 location.getStreet(),
-                toCityDTO(location.getCity()),
+                toCitySummaryDTO(location.getCity()),
                 location.getImgId(),
                 location.getImgUrl()
         );

@@ -21,6 +21,7 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     Optional<Event> findById(Long eventId);
 
     @EntityGraph(attributePaths = {"eventArtists.artist", "organizer.user", "location.city"})
+    @Query("SELECT e FROM Event e WHERE e.eventId IN :eventIds AND e.eventStatus = EventStatus.PUBLISHED")
     List<Event> findAllByEventIdIn(List<Long> eventIds);
 
     @EntityGraph(attributePaths = {"location.city","organizer.user"})

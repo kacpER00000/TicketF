@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.ticketf_backend.dto.CityDTO;
+import org.ticketf_backend.dto.CitySummaryDTO;
 import org.ticketf_backend.request.AddCityRequest;
 import org.ticketf_backend.request.UpdateCityRequest;
 import org.ticketf_backend.service.CityService;
@@ -19,7 +20,7 @@ public class CityController {
     private final CityService cityService;
 
     @GetMapping
-    public ResponseEntity<List<CityDTO>> getAllCities(){
+    public ResponseEntity<List<CitySummaryDTO>> getAllCities(){
         return ResponseEntity.ok(cityService.getAllCities());
     }
 
@@ -29,19 +30,19 @@ public class CityController {
     }
 
     @GetMapping("/recommendations")
-    public ResponseEntity<List<CityDTO>> getRecommendations(){
+    public ResponseEntity<List<CitySummaryDTO>> getRecommendations(){
         return ResponseEntity.ok(cityService.getTheMostPopularCities());
     }
 
     @PostMapping
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    public ResponseEntity<CityDTO> addCity(@RequestBody @Valid AddCityRequest cityRequest){
+    public ResponseEntity<CitySummaryDTO> addCity(@RequestBody @Valid AddCityRequest cityRequest){
         return ResponseEntity.ok(cityService.addCity(cityRequest));
     }
 
     @PatchMapping
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    public ResponseEntity<CityDTO> updateCity(@RequestBody @Valid UpdateCityRequest cityRequest){
+    public ResponseEntity<CitySummaryDTO> updateCity(@RequestBody @Valid UpdateCityRequest cityRequest){
         return ResponseEntity.ok(cityService.updateCity(cityRequest));
     }
 }

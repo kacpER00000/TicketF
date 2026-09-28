@@ -26,6 +26,19 @@ public class City {
     @Column(name="city_name")
     @Setter
     private String cityName;
+
+    @Column(name="img_url")
+    @Setter
+    private String imgUrl;
+
+    @Column(name="img_id")
+    @Setter
+    private String imgId;
+
+    @Column
+    @Setter
+    private String description;
+
     @OneToMany(mappedBy = "city", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JsonIgnore
     private List<Location> locations = new ArrayList<>();

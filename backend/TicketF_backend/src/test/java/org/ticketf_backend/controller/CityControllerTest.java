@@ -17,6 +17,7 @@ import org.ticketf_backend.config.CustomAuthenticationEntryPoint;
 import org.ticketf_backend.config.OAuth2SuccessHandler;
 import org.ticketf_backend.config.SecurityConfig;
 import org.ticketf_backend.dto.CityDTO;
+import org.ticketf_backend.dto.CitySummaryDTO;
 import org.ticketf_backend.filter.JwtAuthenticationFilter;
 import org.ticketf_backend.request.AddCityRequest;
 import org.ticketf_backend.request.UpdateCityRequest;
@@ -75,7 +76,7 @@ public class CityControllerTest {
 
     @Test
     public void shouldGetAllCities() throws Exception {
-        CityDTO city1 = new CityDTO();
+        CitySummaryDTO city1 = new CitySummaryDTO();
         city1.setCityId(1L);
         city1.setCityName("Warsaw");
 
@@ -102,6 +103,20 @@ public class CityControllerTest {
     }
 
     @Test
+    public void shouldGetRecommendations() throws Exception {
+        CitySummaryDTO city = new CitySummaryDTO();
+        city.setCityId(1L);
+        city.setCityName("Warsaw");
+
+        when(cityService.getTheMostPopularCities()).thenReturn(List.of(city));
+
+        mockMvc.perform(get("/api/cities/recommendations")
+                        .with(user("testUser").authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].cityName").value("Warsaw"));
+    }
+
+    @Test
     public void shouldNotGetCityByIdNotFound() throws Exception {
         when(cityService.getCityById(99L)).thenThrow(new NoSuchElementException());
 
@@ -116,12 +131,12 @@ public class CityControllerTest {
         request.setCityCode("WAW");
         request.setCityName("Warsaw");
 
-        CityDTO cityDTO = new CityDTO();
-        cityDTO.setCityId(1L);
-        cityDTO.setCityCode("WAW");
-        cityDTO.setCityName("Warsaw");
+        CitySummaryDTO citySummaryDTO = new CitySummaryDTO();
+        citySummaryDTO.setCityId(1L);
+        citySummaryDTO.setCityCode("WAW");
+        citySummaryDTO.setCityName("Warsaw");
 
-        when(cityService.addCity(any(AddCityRequest.class))).thenReturn(cityDTO);
+        when(cityService.addCity(any(AddCityRequest.class))).thenReturn(citySummaryDTO);
 
         mockMvc.perform(post("/api/cities")
                         .with(user("adminUser").authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
@@ -150,11 +165,11 @@ public class CityControllerTest {
         request.setCityId(1L);
         request.setCityName("Warszawa");
 
-        CityDTO cityDTO = new CityDTO();
-        cityDTO.setCityId(1L);
-        cityDTO.setCityName("Warszawa");
+        CitySummaryDTO citySummaryDTO = new CitySummaryDTO();
+        citySummaryDTO.setCityId(1L);
+        citySummaryDTO.setCityName("Warszawa");
 
-        when(cityService.updateCity(any(UpdateCityRequest.class))).thenReturn(cityDTO);
+        when(cityService.updateCity(any(UpdateCityRequest.class))).thenReturn(citySummaryDTO);
 
         mockMvc.perform(patch("/api/cities")
                         .with(user("adminUser").authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
