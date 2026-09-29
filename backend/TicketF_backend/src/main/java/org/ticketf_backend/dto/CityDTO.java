@@ -15,7 +15,8 @@ public class CityDTO {
     private String cityName;
     private String imgUrl;
     private String imgId;
-    private List<LocationBasicDTO> locations;
+    private String description;
+    private List<LocationSummaryDTO> locations;
     private List<EventSummaryDTO> trendingEvents;
     private List<EventSummaryDTO> allEvents;
 }

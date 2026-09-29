@@ -66,7 +66,8 @@ public final class DTOMapper {
                 city.getCityName(),
                 city.getImgUrl(),
                 city.getImgId(),
-                locations.stream().map(DTOMapper::toLocationBasicDTO).toList(),
+                city.getDescription(),
+                locations.stream().map(DTOMapper::toLocationSummaryDTO).toList(),
                 trendingEvents.stream().map(DTOMapper::toEventSummaryDTO).toList(),
                 allEvents.stream().map(DTOMapper::toEventSummaryDTO).toList()
         );
@@ -154,19 +155,6 @@ public final class DTOMapper {
                 toCitySummaryDTO(location.getCity()),
                 location.getImgId(),
                 location.getImgUrl()
-        );
-    }
-
-    public static LocationBasicDTO toLocationBasicDTO(Location location) {
-        if (location == null) {
-            return null;
-        }
-        return new LocationBasicDTO(
-            location.getLocationId(),
-            location.getName(),
-            location.getStreet(),
-            location.getImgId(),
-            location.getImgUrl()
         );
     }
 
