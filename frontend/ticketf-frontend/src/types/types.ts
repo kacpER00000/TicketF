@@ -55,7 +55,7 @@ export type LocationSummary={
     locationId: number;
     name: string;
     street: string;
-    city: City;
+    city: CitySummary;
     imgId: string | null;
     imgUrl: string | null;
 }
@@ -68,8 +68,22 @@ export type OrganizerSummary = {
     imgUrl: string | null;
 }
 
+export type CitySummary = {
+    cityId: number;
+    cityCode: string;
+    cityName: string;
+    imgId: string | null;
+    imgUrl: string | null;
+}
+
 export type City = {
     cityId: number;
     cityCode: string;
     cityName: string;
+    imgUrl: string | null;
+    imgId: string | null;
+    description: string;
+    locations: LocationSummary[];
+    trendingEvents: EventSummary[];
+    allEvents: EventSummary[];
 }
