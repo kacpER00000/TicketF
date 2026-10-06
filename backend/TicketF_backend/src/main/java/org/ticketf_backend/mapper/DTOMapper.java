@@ -143,7 +143,7 @@ public final class DTOMapper {
         );
     }
 
-    public static LocationDTO toLocationDTO(Location location) {
+    public static LocationDTO toLocationDTO(Location location, List<Artist> artists) {
         if (location == null) {
             return null;
         }
@@ -153,7 +153,9 @@ public final class DTOMapper {
                 location.getStreet(),
                 toCitySummaryDTO(location.getCity()),
                 location.getImgId(),
-                location.getImgUrl()
+                location.getImgUrl(),
+                location.getDescription(),
+                artists.stream().map(DTOMapper::toArtistSummaryDTO).toList()
         );
     }
 

@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -14,4 +16,6 @@ public class LocationDTO {
     private CitySummaryDTO city;
     private String imgId;
     private String imgUrl;
+    private String description;
+    private List<ArtistSummaryDTO> artistsPerformed;
 }

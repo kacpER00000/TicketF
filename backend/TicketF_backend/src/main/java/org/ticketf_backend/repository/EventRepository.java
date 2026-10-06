@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.ticketf_backend.model.Event;
+import org.ticketf_backend.model.Location;
 import org.ticketf_backend.status.EventStatus;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -29,6 +30,9 @@ public interface EventRepository extends JpaRepository<Event, Long> {
 
     @EntityGraph(attributePaths = {"location.city"})
     Page<Event> findAllByLocation_City_CityIdAndEventStatusOrderByStartDateAsc(Long cityId, EventStatus eventStatus,Pageable pageable);
+
+    @EntityGraph(attributePaths = {"location.city"})
+    Page<Event> findAllByLocation_LocationIdAndEventStatusOrderByStartDateAsc(Long locationId, EventStatus eventStatus,Pageable pageable);
 
     @EntityGraph(attributePaths = {"location.city", "organizer.user"})
     Page<Event> findByLocation_LocationIdAndEventStatusAndStartDateGreaterThanEqualOrderByStartDateAsc(
@@ -53,4 +57,6 @@ public interface EventRepository extends JpaRepository<Event, Long> {
 
     @EntityGraph(attributePaths = {"location.city"})
     List<Event> findByEndDateBefore(LocalDateTime endDateAfter);
+
+    Long location(Location location);
 }
