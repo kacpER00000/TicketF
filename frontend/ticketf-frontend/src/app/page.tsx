@@ -1,7 +1,7 @@
 import TrendingArtistList from "@/components/artists/TrendingArtistList";
 import TrendingCitiesList from "@/components/cities/TrendingCitiesList";
 import {EventApi} from "@/lib/events";
-import EventList from "@/components/events/event_list";
+import EventSlider from "@/components/events/event_slider";
 const Home = async () => {
     const [upcomingEvents, trendingEvents] = await Promise.all([
         await EventApi.getLatestEvents(),
@@ -12,8 +12,8 @@ const Home = async () => {
   return (
     <div className="flex flex-col flex-1 p-10 font-sans bg-black">
       <main>
-          <EventList title="Upcoming events" events={upcomingEvents} />
-          <EventList title="Trending events" events={trendingEvents} />
+          <EventSlider title="Upcoming events" events={upcomingEvents} />
+          <EventSlider title="Trending events" events={trendingEvents} />
           <TrendingArtistList />
           <TrendingCitiesList />
       </main>

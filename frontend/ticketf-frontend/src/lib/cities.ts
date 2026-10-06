@@ -3,7 +3,7 @@ import {City, CitySummary} from "@/types/types";
 export const CityApi = {
     getTrendingCities: async () => {
         try{
-            const response = await fetch(`${process.env.BACKEND}/cities/recommendations`,{
+            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/cities/recommendations`,{
                 method: "GET",
                 headers: {
                     "Content-Type": "application/json"
@@ -22,7 +22,7 @@ export const CityApi = {
     },
     getCity: async (cityId: string): Promise<City | null> => {
         try{
-            const response = await fetch(`${process.env.BACKEND}/cities/${cityId}`,{
+            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/cities/${cityId}`,{
                 method: "GET",
                 headers: {
                     "Content-Type": "application/json"

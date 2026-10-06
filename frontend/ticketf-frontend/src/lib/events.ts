@@ -1,9 +1,9 @@
-import {EventItem, EventResponse} from "@/types/types";
+import {EventItem, EventResponse, EventSummaryPageable} from "@/types/types";
 
 export const EventApi = {
     getLatestEvents: async (): Promise<EventItem[]> => {
         try {
-            const response = await fetch(`${process.env.BACKEND}/events`, {
+            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/events`, {
                 method: "GET",
                 headers: {
                     "Content-Type": "application/json",
@@ -26,7 +26,7 @@ export const EventApi = {
 
     getTrendingEvents: async (): Promise<EventItem[]> => {
         try {
-            const response = await fetch(`${process.env.BACKEND}/events/trending`, {
+            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/events/trending`, {
                 method: "GET",
                 headers: {
                     "Content-Type": "application/json",
@@ -43,6 +43,28 @@ export const EventApi = {
         } catch (error) {
             console.error("API Error: ", error);
             return [];
+        }
+    },
+
+    getEventsByCityId: async (cityId: string | number, pageNumber:number = 0): Promise<EventSummaryPageable | null> => {
+        try {
+            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/cities/${cityId}/events?page=${pageNumber}`, {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                cache: "no-store",
+            });
+
+            if (!response.ok) {
+                console.error(`API ERROR: ${response.status} ${response.statusText}`);
+                return null;
+            }
+            const data = (await response.json()) as EventSummaryPageable;
+            return data ?? null;
+        } catch (error) {
+            console.error("API Error: ", error);
+            return null;
         }
     }
 }

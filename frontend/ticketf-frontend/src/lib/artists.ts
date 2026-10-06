@@ -3,7 +3,7 @@ import {Artist} from "@/types/types";
 export const ArtistApi = {
     getTrendingArtists: async (): Promise<Artist[]> =>{
         try{
-            const response = await fetch(`${process.env.BACKEND}/artists/recommendations`,{
+            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/artists/recommendations`,{
                 method: "GET",
                 headers: {
                     "Content-Type": "application/json"
@@ -22,7 +22,7 @@ export const ArtistApi = {
     },
     getArtistById: async (artistId: string): Promise<Artist | null> =>{
         try{
-            const response = await fetch(`${process.env.BACKEND}/artists/${artistId}`,{
+            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/artists/${artistId}`,{
                 method: "GET",
                 headers: {
                     "Content-Type": "application/json"
