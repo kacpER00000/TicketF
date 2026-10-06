@@ -39,6 +39,10 @@ public class EventService {
         return eventRepository.findAllByEventStatusAndStartDateGreaterThanEqualOrderByStartDateAsc(EventStatus.PUBLISHED,currentDate, pageable).map(DTOMapper::toEventDTO);
     }
 
+    public Page<EventSummaryDTO> getEventsByCity(Pageable pageable, Long cityId) {
+        return eventRepository.findAllByLocation_City_CityIdAndEventStatusOrderByStartDateAsc(cityId,EventStatus.PUBLISHED, pageable).map(DTOMapper::toEventSummaryDTO);
+    }
+
     public List<EventDTO> getTrendingEvents() {
         List<Long> trendingEventsIds =  redisTemplate.opsForZSet().reverseRange("ranking:events",0,RECOMMENDATIONS_SIZE-1).stream().map(Long::parseLong).toList();
         List<Event> events = eventRepository.findAllByEventIdIn(trendingEventsIds);

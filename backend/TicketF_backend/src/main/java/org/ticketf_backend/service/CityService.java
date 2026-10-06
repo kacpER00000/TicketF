@@ -44,7 +44,7 @@ public class CityService {
                 l -> l.getEvents().stream().filter(
                         event -> event.getEventStatus().equals(EventStatus.PUBLISHED)
                 )).toList();
-        return DTOMapper.toCityDTO(city, locations, trendingEvents, events);
+        return DTOMapper.toCityDTO(city, locations, trendingEvents);
     }
 
     public CitySummaryDTO addCity(AddCityRequest cityRequest){

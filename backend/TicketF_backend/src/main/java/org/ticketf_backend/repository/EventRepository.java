@@ -27,6 +27,9 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @EntityGraph(attributePaths = {"location.city","organizer.user"})
     Page<Event> findAllByEventStatusAndStartDateGreaterThanEqualOrderByStartDateAsc(EventStatus eventStatus, LocalDateTime startDate, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"location.city"})
+    Page<Event> findAllByLocation_City_CityIdAndEventStatusOrderByStartDateAsc(Long cityId, EventStatus eventStatus,Pageable pageable);
+
     @EntityGraph(attributePaths = {"location.city", "organizer.user"})
     Page<Event> findByLocation_LocationIdAndEventStatusAndStartDateGreaterThanEqualOrderByStartDateAsc(
             Long location_locationId, EventStatus eventStatus, LocalDateTime startDate, Pageable pageable

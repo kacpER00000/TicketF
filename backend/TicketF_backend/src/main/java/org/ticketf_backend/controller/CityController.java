@@ -2,14 +2,18 @@ package org.ticketf_backend.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.ticketf_backend.dto.CityDTO;
 import org.ticketf_backend.dto.CitySummaryDTO;
+import org.ticketf_backend.dto.EventSummaryDTO;
 import org.ticketf_backend.request.AddCityRequest;
 import org.ticketf_backend.request.UpdateCityRequest;
 import org.ticketf_backend.service.CityService;
+import org.ticketf_backend.service.EventService;
 
 import java.util.List;
 
@@ -18,6 +22,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CityController {
     private final CityService cityService;
+    private final EventService eventService;
 
     @GetMapping
     public ResponseEntity<List<CitySummaryDTO>> getAllCities(){
@@ -32,6 +37,14 @@ public class CityController {
     @GetMapping("/recommendations")
     public ResponseEntity<List<CitySummaryDTO>> getRecommendations(){
         return ResponseEntity.ok(cityService.getTheMostPopularCities());
+    }
+    @GetMapping("/{cityId}/events")
+    public ResponseEntity<Page<EventSummaryDTO>> getCityEvents(
+            @PathVariable Long cityId,
+            Pageable pageable) {
+
+
+        return ResponseEntity.ok(eventService.getEventsByCity(pageable,cityId));
     }
 
     @PostMapping

@@ -56,7 +56,7 @@ public final class DTOMapper {
         return toArtistSummaryDTO(eventArtist.getArtist());
     }
 
-    public static CityDTO toCityDTO(City city, List<Location> locations, List<Event> trendingEvents, List<Event> allEvents) {
+    public static CityDTO toCityDTO(City city, List<Location> locations, List<Event> trendingEvents) {
         if (city == null) {
             return null;
         }
@@ -68,8 +68,7 @@ public final class DTOMapper {
                 city.getImgId(),
                 city.getDescription(),
                 locations.stream().map(DTOMapper::toLocationSummaryDTO).toList(),
-                trendingEvents.stream().map(DTOMapper::toEventSummaryDTO).toList(),
-                allEvents.stream().map(DTOMapper::toEventSummaryDTO).toList()
+                trendingEvents.stream().map(DTOMapper::toEventSummaryDTO).toList()
         );
     }
 

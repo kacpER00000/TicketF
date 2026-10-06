@@ -18,5 +18,4 @@ public class CityDTO {
     private String description;
     private List<LocationSummaryDTO> locations;
     private List<EventSummaryDTO> trendingEvents;
-    private List<EventSummaryDTO> allEvents;
 }
