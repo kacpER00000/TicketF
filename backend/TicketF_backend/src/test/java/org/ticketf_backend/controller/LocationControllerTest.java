@@ -17,10 +17,15 @@ import org.ticketf_backend.config.CustomAuthenticationEntryPoint;
 import org.ticketf_backend.config.OAuth2SuccessHandler;
 import org.ticketf_backend.config.SecurityConfig;
 import org.ticketf_backend.dto.LocationDTO;
+import org.ticketf_backend.dto.LocationSummaryDTO;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.ticketf_backend.filter.JwtAuthenticationFilter;
 import org.ticketf_backend.request.AddLocationRequest;
 import org.ticketf_backend.request.UpdateLocationRequest;
 import org.ticketf_backend.service.CloudinaryService;
+import org.ticketf_backend.service.EventService;
 import org.ticketf_backend.service.JwtService;
 import org.ticketf_backend.service.LocationService;
 import tools.jackson.databind.ObjectMapper;
@@ -47,6 +52,9 @@ public class LocationControllerTest {
 
     @MockitoBean
     private LocationService locationService;
+
+    @MockitoBean
+    private EventService eventService;
 
     @MockitoBean
     private CloudinaryService cloudinaryService;
@@ -79,16 +87,18 @@ public class LocationControllerTest {
 
     @Test
     public void shouldGetAllLocations() throws Exception {
-        LocationDTO dto = new LocationDTO();
+        LocationSummaryDTO dto = new LocationSummaryDTO();
         dto.setLocationId(1L);
         dto.setName("National Stadium");
 
-        when(locationService.getAllLocations()).thenReturn(List.of(dto));
+        Page<LocationSummaryDTO> page = new PageImpl<>(List.of(dto));
+
+        when(locationService.getAllLocations(any(Pageable.class))).thenReturn(page);
 
         mockMvc.perform(get("/api/locations")
                         .with(user("testUser").authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("National Stadium"));
+                .andExpect(jsonPath("$.content[0].name").value("National Stadium"));
     }
 
     @Test
@@ -116,7 +126,7 @@ public class LocationControllerTest {
 
     @Test
     public void shouldGetLocationsByCity() throws Exception {
-        LocationDTO dto = new LocationDTO();
+        LocationSummaryDTO dto = new LocationSummaryDTO();
         dto.setLocationId(1L);
 
         when(locationService.getLocationsByCityId(5L)).thenReturn(List.of(dto));
@@ -129,7 +139,7 @@ public class LocationControllerTest {
     @Test
     public void shouldAddLocationWhenAdmin() throws Exception {
         AddLocationRequest request = new AddLocationRequest(1L, "Main St", "Arena", "img_123", "http://img");
-        LocationDTO dto = new LocationDTO();
+        LocationSummaryDTO dto = new LocationSummaryDTO();
         dto.setLocationId(10L);
         dto.setName("Arena");
 
@@ -162,7 +172,7 @@ public class LocationControllerTest {
         existingLocation.setLocationId(1L);
         existingLocation.setImgId("old_img_id");
 
-        LocationDTO updatedLocation = new LocationDTO();
+        LocationSummaryDTO updatedLocation = new LocationSummaryDTO();
         updatedLocation.setLocationId(1L);
         updatedLocation.setName("Updated Arena");
 

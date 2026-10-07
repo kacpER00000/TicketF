@@ -7,8 +7,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.ticketf_backend.dto.LocationDTO;
+import org.ticketf_backend.dto.LocationSummaryDTO;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.ticketf_backend.model.City;
 import org.ticketf_backend.model.Location;
+import org.ticketf_backend.repository.ArtistRepository;
 import org.ticketf_backend.repository.CityRepository;
 import org.ticketf_backend.repository.LocationRepository;
 import org.ticketf_backend.request.AddLocationRequest;
@@ -31,6 +37,9 @@ public class LocationServiceTest {
     @Mock
     private CityRepository cityRepository;
 
+    @Mock
+    private ArtistRepository artistRepository;
+
     @InjectMocks
     private LocationService locationService;
 
@@ -44,13 +53,16 @@ public class LocationServiceTest {
         Location loc2 = new Location(city, "Street 2", "Arena", "http://img2", "img2");
         loc2.setLocationId(20L);
 
-        when(locationRepository.findAll()).thenReturn(List.of(loc1, loc2));
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Location> page = new PageImpl<>(List.of(loc1, loc2), pageable, 2);
 
-        List<LocationDTO> result = locationService.getAllLocations();
+        when(locationRepository.findAll(pageable)).thenReturn(page);
 
-        assertEquals(2, result.size());
-        assertEquals("Stadium", result.get(0).getName());
-        assertEquals("Arena", result.get(1).getName());
+        Page<LocationSummaryDTO> result = locationService.getAllLocations(pageable);
+
+        assertEquals(2, result.getContent().size());
+        assertEquals("Stadium", result.getContent().get(0).getName());
+        assertEquals("Arena", result.getContent().get(1).getName());
     }
 
     @Test
@@ -92,7 +104,7 @@ public class LocationServiceTest {
         when(cityRepository.existsById(cityId)).thenReturn(true);
         when(locationRepository.findByCity_CityId(cityId)).thenReturn(List.of(loc));
 
-        List<LocationDTO> result = locationService.getLocationsByCityId(cityId);
+        List<LocationSummaryDTO> result = locationService.getLocationsByCityId(cityId);
 
         assertEquals(1, result.size());
         assertEquals("Stadium", result.get(0).getName());
@@ -120,7 +132,7 @@ public class LocationServiceTest {
         when(locationRepository.existsByNameIgnoreCaseAndCity_CityId("Arena", cityId)).thenReturn(false);
         when(locationRepository.save(any(Location.class))).thenReturn(savedLocation);
 
-        LocationDTO result = locationService.addLocation(request);
+        LocationSummaryDTO result = locationService.addLocation(request);
 
         assertNotNull(result);
         assertEquals(10L, result.getLocationId());
@@ -178,7 +190,7 @@ public class LocationServiceTest {
         when(locationRepository.findById(locationId)).thenReturn(Optional.of(existingLocation));
         when(cityRepository.findById(newCityId)).thenReturn(Optional.of(newCity));
 
-        LocationDTO updated = locationService.updateLocation(request);
+        LocationSummaryDTO updated = locationService.updateLocation(request);
 
         assertNotNull(updated);
         assertEquals(locationId, updated.getLocationId());

@@ -1,5 +1,7 @@
 package org.ticketf_backend.repository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -15,6 +17,9 @@ public interface LocationRepository extends JpaRepository<Location, Long> {
     @Override
     @EntityGraph(attributePaths = {"city"})
     List<Location> findAll();
+
+    @EntityGraph(attributePaths = {"city"})
+    Page<Location> findAll(Pageable pageable);
 
     @Override
     @EntityGraph(attributePaths = {"seats","city"})

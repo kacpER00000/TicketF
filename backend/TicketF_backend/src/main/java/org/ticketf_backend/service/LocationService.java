@@ -2,15 +2,21 @@ package org.ticketf_backend.service;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.ticketf_backend.dto.LocationDTO;
+import org.ticketf_backend.dto.LocationSummaryDTO;
 import org.ticketf_backend.mapper.DTOMapper;
+import org.ticketf_backend.model.Artist;
 import org.ticketf_backend.model.City;
 import org.ticketf_backend.model.Location;
+import org.ticketf_backend.repository.ArtistRepository;
 import org.ticketf_backend.repository.CityRepository;
 import org.ticketf_backend.repository.LocationRepository;
 import org.ticketf_backend.request.AddLocationRequest;
 import org.ticketf_backend.request.UpdateLocationRequest;
+import org.ticketf_backend.status.EventStatus;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -19,27 +25,30 @@ import java.util.NoSuchElementException;
 @RequiredArgsConstructor
 public class LocationService {
     private final LocationRepository locationRepository;
+    private final ArtistRepository artistRepository;
     private final CityRepository cityRepository;
 
-    public List<LocationDTO> getAllLocations() {
-        return locationRepository.findAll().stream().map(DTOMapper::toLocationDTO).toList();
+    public Page<LocationSummaryDTO> getAllLocations(Pageable pageable) {
+        return locationRepository.findAll(pageable).map(DTOMapper::toLocationSummaryDTO);
     }
 
     public LocationDTO getLocationById(Long locationId) {
+        List<Artist> artistsPerformedInLocation = artistRepository.findAllByEventArtists_Event_Location_LocationIdAndEventArtists_Event_EventStatus(locationId, EventStatus.ARCHIVED);
+
         return locationRepository.findById(locationId)
-                .map(DTOMapper::toLocationDTO)
+                .map(l -> DTOMapper.toLocationDTO(l, artistsPerformedInLocation))
                 .orElseThrow(() -> new NoSuchElementException("Location with this ID doesn't exist"));
     }
 
-    public List<LocationDTO> getLocationsByCityId(Long cityId) {
+    public List<LocationSummaryDTO> getLocationsByCityId(Long cityId) {
         if (!cityRepository.existsById(cityId)) {
             throw new NoSuchElementException("City with this ID doesn't exist");
         }
-        return locationRepository.findByCity_CityId(cityId).stream().map(DTOMapper::toLocationDTO).toList();
+        return locationRepository.findByCity_CityId(cityId).stream().map(DTOMapper::toLocationSummaryDTO).toList();
     }
 
     @Transactional
-    public LocationDTO addLocation(AddLocationRequest locationRequest) {
+    public LocationSummaryDTO addLocation(AddLocationRequest locationRequest) {
         City city = cityRepository.findById(locationRequest.getCityId())
                 .orElseThrow(() -> new NoSuchElementException("City with this ID doesn't exist"));
 
@@ -49,11 +58,11 @@ public class LocationService {
 
         Location location = new Location(city, locationRequest.getStreet(), locationRequest.getName(), locationRequest.getImgUrl(), locationRequest.getImgId());
         Location savedLocation = locationRepository.save(location);
-        return DTOMapper.toLocationDTO(savedLocation);
+        return DTOMapper.toLocationSummaryDTO(savedLocation);
     }
 
     @Transactional
-    public LocationDTO updateLocation(UpdateLocationRequest locationRequest) {
+    public LocationSummaryDTO updateLocation(UpdateLocationRequest locationRequest) {
         Location location = locationRepository.findById(locationRequest.getLocationId())
                 .orElseThrow(() -> new NoSuchElementException("Location with this ID doesn't exist"));
 
@@ -76,6 +85,6 @@ public class LocationService {
             location.setImgUrl(locationRequest.getImgUrl());
         }
 
-        return DTOMapper.toLocationDTO(location);
+        return DTOMapper.toLocationSummaryDTO(location);
     }
 }

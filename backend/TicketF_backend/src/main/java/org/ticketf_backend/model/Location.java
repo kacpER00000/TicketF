@@ -52,6 +52,11 @@ public class Location {
     @Setter
     private String imgId;
 
+    @Column(name="description")
+    @Getter
+    @Setter
+    private String description;
+
     public Location(City city, String street, String name, String imgUrl, String imgId){
         this.city = city;
         this.street = street;
