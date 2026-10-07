@@ -66,5 +66,27 @@ export const EventApi = {
             console.error("API Error: ", error);
             return null;
         }
+    },
+
+    getEventsByLocationId: async (locationId: string | number, pageNumber:number = 0): Promise<EventSummaryPageable | null> => {
+        try {
+            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/locations/${locationId}/events?page=${pageNumber}`, {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                cache: "no-store",
+            });
+
+            if (!response.ok) {
+                console.error(`API ERROR: ${response.status} ${response.statusText}`);
+                return null;
+            }
+            const data = (await response.json()) as EventSummaryPageable;
+            return data ?? null;
+        } catch (error) {
+            console.error("API Error: ", error);
+            return null;
+        }
     }
 }

@@ -61,6 +61,7 @@ const CityPage = async ({cityId}: CityPageProps) => {
                         eventsPageable={eventsInitialPageable}
                         entityId={city.cityId}
                         entityType='city'
+                        color='black'
                     />
                 </div>
             }
