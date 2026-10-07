@@ -110,7 +110,6 @@ public class CityServiceTest {
         assertEquals("id", cityDTO.getImgId());
         assertEquals(1, cityDTO.getLocations().size());
         assertEquals(1, cityDTO.getTrendingEvents().size());
-        assertEquals(1, cityDTO.getAllEvents().size());
     }
 
     @Test

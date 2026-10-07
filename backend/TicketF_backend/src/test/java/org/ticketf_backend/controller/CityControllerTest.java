@@ -22,6 +22,7 @@ import org.ticketf_backend.filter.JwtAuthenticationFilter;
 import org.ticketf_backend.request.AddCityRequest;
 import org.ticketf_backend.request.UpdateCityRequest;
 import org.ticketf_backend.service.CityService;
+import org.ticketf_backend.service.EventService;
 import org.ticketf_backend.service.JwtService;
 import tools.jackson.databind.ObjectMapper;
 
@@ -47,6 +48,9 @@ public class CityControllerTest {
 
     @MockitoBean
     private CityService cityService;
+
+    @MockitoBean
+    private EventService eventService;
 
     @MockitoBean
     private JwtService jwtService;
