@@ -11,9 +11,10 @@ type EventListProps = {
     eventsPageable: EventSummaryPageable;
     entityId: string | number;
     entityType: 'city' | 'location';
+    color: 'black' | 'red';
 }
 
-const EventList = ({eventsPageable, entityId, entityType}: EventListProps) => {
+const EventList = ({eventsPageable, entityId, entityType, color}: EventListProps) => {
     const [pageData, setPageData] = useState(eventsPageable);
     const [isLoading, setIsLoading] = useState(false);
 
@@ -21,7 +22,10 @@ const EventList = ({eventsPageable, entityId, entityType}: EventListProps) => {
         if(pageData.last || isLoading){return;}
         setIsLoading(true);
         try{
-            const nextPageData = await EventApi.getEventsByCityId(entityId, pageData.number + 1);
+            const nextPageData = entityType === 'city' ?
+                await EventApi.getEventsByCityId(entityId, pageData.number + 1)
+                :
+                await EventApi.getEventsByLocationId(entityId, pageData.number + 1);
             if(nextPageData === null){return;}
             setPageData((prev) => ({
                 ...nextPageData,
@@ -38,7 +42,7 @@ const EventList = ({eventsPageable, entityId, entityType}: EventListProps) => {
         <>
             <div className="flex flex-col gap-3">
                 {pageData.content.map((event) =>
-                    <div key={event.eventId} className="flex flex-1 flex-col p-3 rounded-lg border bg-white hover:bg-red-300 transition duration-200 cursor-pointer overflow-hidden">
+                    <div key={event.eventId} className={`flex flex-1 flex-col p-3 rounded-lg border ${color === 'black' ? 'hover:bg-red-300' : 'hover:bg-gray-400'} bg-white transition duration-200 cursor-pointer overflow-hidden`}>
                         <p className="font-light">{format(new Date(event.startDate), 'MM-dd-yyyy')} &bull; {format(new Date(event.startDate), 'kk:mm')}</p>
                         <p className="font-semibold">{event.name}</p>
                         <p className="font-light">{event.locationSummary.city.cityName} - {event.locationSummary.name}</p>
@@ -46,7 +50,7 @@ const EventList = ({eventsPageable, entityId, entityType}: EventListProps) => {
                 )}
             </div>
             {!pageData.last &&
-                <Button className="flex max-w-fit gap-1 bg-red-600 hover:bg-red-700 transition-colors justify-center items-center" onClick={fetchMoreEvents} disabled={isLoading}>
+                <Button className={`flex max-w-fit gap-1 ${color === 'black' ? 'bg-red-600 hover:bg-red-700' : 'bg-black'} transition-colors justify-center items-center`} onClick={fetchMoreEvents} disabled={isLoading}>
                     <span className="text-lg font-semibold p-1">Show more</span>
                     {isLoading &&
                         <Spinner data-icon="inline-start"/>

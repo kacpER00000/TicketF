@@ -57,6 +57,17 @@ export type ArtistSummary = {
     imgUrl: string | null;
 }
 
+export type LocationItem = {
+    locationId: number;
+    name: string;
+    street: string;
+    city: CitySummary;
+    imgId: string | null;
+    imgUrl: string | null;
+    description: string;
+    artistsPerformed: ArtistSummary[];
+}
+
 export type LocationSummary={
     locationId: number;
     name: string;
