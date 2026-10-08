@@ -308,4 +308,12 @@ public final class DTOMapper {
         cartDTO.setTotalAmount(totalPrice);
         return cartDTO;
     }
+
+    public static SearchProposedDTO toSearchProposedDTO(List<Event> events, List<Artist> artists, List<Location> locations) {
+        return new SearchProposedDTO(
+                events.stream().map(DTOMapper::toEventSummaryDTO).toList(),
+                artists.stream().map(DTOMapper::toArtistSummaryDTO).toList(),
+                locations.stream().map(DTOMapper::toLocationSummaryDTO).toList()
+        );
+    }
 }

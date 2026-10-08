@@ -31,5 +31,11 @@ public interface LocationRepository extends JpaRepository<Location, Long> {
     @EntityGraph(attributePaths = {"city"})
     List<Location> findByCity_CityId(Long cityId);
 
+    @EntityGraph(attributePaths = {"city"})
+    List<Location> findTop3ByNameContainingIgnoreCase(String name);
+
+    @EntityGraph(attributePaths = {"city"})
+    Page<Location> findByNameContainingIgnoreCase(String name, Pageable pageable);
+
     boolean existsByNameIgnoreCaseAndCity_CityId(String name, Long cityId);
 }

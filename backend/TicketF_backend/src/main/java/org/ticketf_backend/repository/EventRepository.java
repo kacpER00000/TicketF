@@ -49,6 +49,12 @@ public interface EventRepository extends JpaRepository<Event, Long> {
             Long organizer_organizerId, LocalDateTime startDate, Pageable pageable
     );
 
+    @EntityGraph(attributePaths = {"location.city", "organizer.user"})
+    List<Event> findTop3ByNameContainingIgnoreCase(String name);
+
+    @EntityGraph(attributePaths = {"location.city", "organizer.user"})
+    Page<Event> findByNameContainingIgnoreCase(String name, Pageable pageable);
+
     boolean existsByName(String name);
 
     @Modifying
