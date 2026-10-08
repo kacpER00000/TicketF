@@ -1,9 +1,22 @@
 import {ArtistSummaryPageable, EventSummaryPageable, LocationSummaryPageable, SearchProposed} from "@/types/types";
+import {format} from "date-fns";
 
 export const SearchAPI = {
-    searchProposed: async (query: string): Promise<SearchProposed | null> => {
+    searchProposed: async (query: string, from?: Date, to?: Date): Promise<SearchProposed | null> => {
         try{
-            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/proposed-search?query=${query}`,{
+            const params = new URLSearchParams();
+
+            params.set('query', query);
+
+            if (from) {
+                params.set('startDate', format(from, 'yyyy-MM-dd'));
+            }
+
+            if (to) {
+                params.set('endDate', format(to, 'yyyy-MM-dd'));
+            }
+
+            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/proposed-search?${params.toString()}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json'
@@ -22,9 +35,21 @@ export const SearchAPI = {
         }
     },
 
-    searchEvents: async (query: string): Promise<EventSummaryPageable | null> => {
+    searchEvents: async (query: string, from?: Date, to?: Date): Promise<EventSummaryPageable | null> => {
+        const params = new URLSearchParams();
+
+        params.set('query', query);
+
+        if (from) {
+            params.set('startDate', format(from, 'yyyy-MM-dd'));
+        }
+
+        if (to) {
+            params.set('endDate', format(to, 'yyyy-MM-dd'));
+        }
+
         try{
-            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/events/search?query=${query}`,{
+            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/events/search?${params.toString()}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json'

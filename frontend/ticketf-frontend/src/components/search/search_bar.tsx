@@ -24,11 +24,11 @@ const SearchBar = () => {
             return;
         }
         const debounce = setTimeout(async () => {
-            const result = await SearchAPI.searchProposed(query)
+            const result = await SearchAPI.searchProposed(query, date?.from, date?.to)
             setSearchResult(result);
         },500)
         return () => clearTimeout(debounce);
-    }, [query]);
+    }, [query,date]);
 
     const onDateChange = (date: DateRange | undefined) => {
         setDate(date)
