@@ -55,6 +55,14 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @EntityGraph(attributePaths = {"location.city", "organizer.user"})
     Page<Event> findByNameContainingIgnoreCase(String name, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"location.city", "organizer.user"})
+    List<Event> findTop3ByNameContainingIgnoreCaseAndStartDateGreaterThanEqualAndEndDateLessThanEqual(
+            String name, LocalDateTime startDate, LocalDateTime endDate);
+
+    @EntityGraph(attributePaths = {"location.city", "organizer.user"})
+    Page<Event> findByNameContainingIgnoreCaseAndStartDateGreaterThanEqualAndEndDateLessThanEqual(
+            String name, LocalDateTime startDate, LocalDateTime endDate, Pageable pageable);
+
     boolean existsByName(String name);
 
     @Modifying
@@ -63,6 +71,4 @@ public interface EventRepository extends JpaRepository<Event, Long> {
 
     @EntityGraph(attributePaths = {"location.city"})
     List<Event> findByEndDateBefore(LocalDateTime endDateAfter);
-
-    Long location(Location location);
 }
