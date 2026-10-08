@@ -16,6 +16,9 @@ import org.ticketf_backend.repository.ArtistRepository;
 import org.ticketf_backend.repository.EventRepository;
 import org.ticketf_backend.repository.LocationRepository;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 @Service
@@ -25,8 +28,11 @@ public class SearchService {
     private final ArtistRepository artistRepository;
     private final LocationRepository locationRepository;
 
-    public SearchProposedDTO proposedSearch(String query){
-        List<Event> events = eventRepository.findTop3ByNameContainingIgnoreCase(query);
+    public SearchProposedDTO proposedSearch(String query, LocalDate startDate, LocalDate endDate){
+        List<Event> events = (startDate == null && endDate == null)
+                ? eventRepository.findTop3ByNameContainingIgnoreCase(query)
+                : eventRepository.findTop3ByNameContainingIgnoreCaseAndStartDateGreaterThanEqualAndEndDateLessThanEqual(
+                        query, startOrMin(startDate), endOrMax(endDate));
 
         List<Artist> artists = artistRepository.findTop3ByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(query,query);
 
@@ -35,9 +41,20 @@ public class SearchService {
         return DTOMapper.toSearchProposedDTO(events, artists, locations);
     }
 
-    public Page<EventSummaryDTO> eventsSearch(Pageable pageable, String query){
-        Page<Event> events = eventRepository.findByNameContainingIgnoreCase(query, pageable);
+    public Page<EventSummaryDTO> eventsSearch(Pageable pageable, String query, LocalDate startDate, LocalDate endDate){
+        Page<Event> events = (startDate == null && endDate == null)
+                ? eventRepository.findByNameContainingIgnoreCase(query, pageable)
+                : eventRepository.findByNameContainingIgnoreCaseAndStartDateGreaterThanEqualAndEndDateLessThanEqual(
+                        query, startOrMin(startDate), endOrMax(endDate), pageable);
         return events.map(DTOMapper::toEventSummaryDTO);
+    }
+
+    private LocalDateTime startOrMin(LocalDate startDate){
+        return startDate != null ? LocalDateTime.of(startDate, LocalTime.MIDNIGHT) : LocalDateTime.of(1970, 1, 1, 0, 0);
+    }
+
+    private LocalDateTime endOrMax(LocalDate endDate){
+        return endDate != null ? LocalDateTime.of(endDate, LocalTime.of(23,59)) : LocalDateTime.of(9999, 12, 31, 23, 59);
     }
 
     public Page<LocationSummaryDTO> locationsSearch(Pageable pageable, String query){
