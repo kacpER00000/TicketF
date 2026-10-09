@@ -1,28 +1,87 @@
 "use client"
 
 import {SearchProposed} from "@/types/types";
+import {format} from "date-fns";
+import Image from "next/image";
+import Link from "next/link";
+import {Button} from "@/components/ui/button";
 
 type ProposedSearchListProps = {
-    proposedSearch: SearchProposed
+    proposedSearch: SearchProposed;
+    query: string;
 }
 
-const ProposedSearchList = ({proposedSearch}: ProposedSearchListProps) => {
+const ProposedSearchList = ({proposedSearch, query}: ProposedSearchListProps) => {
     return(
         <div className="flex flex-col p-8 gap-3 bg-white justify-center rounded-lg shadow-sm">
             <h1 className="text-lg font-semibold tracking-tight">Events ({proposedSearch.events.length}):</h1>
             {proposedSearch.events.map(event =>
-                <p key={event.eventId}>{event.name}</p>
+                <div className="flex flex-1 gap-3 p-3 hover:bg-red-300 rounded-2xl transition duration-200 cursor-pointer" key={event.eventId}>
+                    {event.imgUrl &&
+                        <div className="relative h-14 w-26 shrink-0 overflow-hidden rounded-md">
+                            <Image
+                                src={event.imgUrl}
+                                alt={event.name}
+                                fill
+
+                                className="object-cover"
+                            />
+                        </div>
+                    }
+                    <div className="flex flex-col gap-1">
+                        <p className="text-base font-semibold tracking-tight">{event.name}</p>
+                        <p className="text-md font-light">{format(event.startDate,'dd-MM-yyyy')} - {format(event.endDate,'dd-MM-yyyy')} | {event.locationSummary.name}, {event.locationSummary.city.cityName}</p>
+                    </div>
+                </div>
             )}
+            <Link href={"/search?q=" + query + "&tab=events"}>
+                <Button className="p-3 bg-red-600 text-white w-fit hover:bg-red-700 transition duration-200">Show all</Button>
+            </Link>
             <hr/>
             <h1 className="text-lg font-semibold tracking-tight">Artists: ({proposedSearch.artists.length}):</h1>
             {proposedSearch.artists.map(artist =>
-                <p key={artist.artistId}>{artist.firstName} {artist.lastName}</p>
+                <Link href={'/artists/' + artist.artistId} className="flex flex-1 items-center gap-3 p-3 hover:bg-red-300 rounded-2xl transition duration-200 cursor-pointer" key={artist.artistId}>
+                    {artist.imgUrl &&
+                        <div className="relative rounded-full h-14 w-14 shrink-0 overflow-hidden">
+                            <Image
+                                src={artist.imgUrl}
+                                alt={artist.lastName}
+                                fill
+
+                                className="object-cover"
+                            />
+                        </div>
+                    }
+                    <p className="text-base font-semibold tracking-tight">{artist.firstName} {artist.lastName}</p>
+                </Link>
             )}
+            <Link href={"/search?q=" + query + "&tab=artists"}>
+                <Button className="p-3 bg-red-600 text-white w-fit hover:bg-red-700 transition duration-200">Show all</Button>
+            </Link>
             <hr/>
             <h1 className="text-lg font-semibold tracking-tight">Venues: ({proposedSearch.locations.length}):</h1>
             {proposedSearch.locations.map(location =>
-                <p key={location.locationId}>{location.name}</p>
+                <Link href={'/locations/' + location.locationId} className="flex flex-1 items-center gap-3 p-3 hover:bg-red-300 rounded-2xl transition duration-200 cursor-pointer" key={location.locationId}>
+                    {location.imgUrl &&
+                        <div className="relative rounded-md h-14 w-26 shrink-0 overflow-hidden">
+                            <Image
+                                src={location.imgUrl}
+                                alt={location.name}
+                                fill
+
+                                className="object-cover"
+                            />
+                        </div>
+                    }
+                    <div className="flex flex-col gap-1">
+                        <p className="text-base font-semibold tracking-tight">{location.name}</p>
+                        <p className="text-md font-light">{location.street}, {location.city.cityName}</p>
+                    </div>
+                </Link>
             )}
+            <Link href={"/search?q=" + query + "&tab=locations"}>
+                <Button className="p-3 bg-red-600 text-white w-fit hover:bg-red-700 transition duration-200">Show all</Button>
+            </Link>
         </div>
     );
 }

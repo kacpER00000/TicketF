@@ -61,7 +61,10 @@ const SearchBar = () => {
             </div>
             <div className="absolute top-full left-0 right-0 z-50 mt-1.5">
                 {searchResult && (
-                    <ProposedSearchList proposedSearch={searchResult} />
+                    <ProposedSearchList
+                        proposedSearch={searchResult}
+                        query={query}
+                    />
                 )}
             </div>
         </div>
