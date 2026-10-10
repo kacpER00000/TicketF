@@ -34,6 +34,18 @@ export type EventSummaryPageable = {
     last: boolean;
 }
 
+export type LocationSummaryPageable = {
+    content: LocationSummary[];
+    number: number;
+    last: boolean;
+}
+
+export type ArtistSummaryPageable = {
+    content: ArtistSummary[];
+    number: number;
+    last: boolean;
+}
+
 export type Artist = {
     artistId: number;
     firstName: string;
@@ -102,4 +114,10 @@ export type City = {
     description: string;
     locations: LocationSummary[];
     trendingEvents: EventSummary[];
+}
+
+export type SearchProposed = {
+    events: EventSummary[];
+    artists: ArtistSummary[];
+    locations: LocationSummary[];
 }
