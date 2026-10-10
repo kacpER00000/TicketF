@@ -9,9 +9,19 @@ import {Button} from "@/components/ui/button";
 type ProposedSearchListProps = {
     proposedSearch: SearchProposed;
     query: string;
+    from: Date | undefined;
+    to: Date | undefined;
 }
 
-const ProposedSearchList = ({proposedSearch, query}: ProposedSearchListProps) => {
+const ProposedSearchList = ({proposedSearch, query, from, to}: ProposedSearchListProps) => {
+    const searchParams = new URLSearchParams();
+    searchParams.append("q", query);
+    if(from){
+        searchParams.append("from",from.toISOString());
+    }
+    if(to){
+        searchParams.append("to", to.toISOString());
+    }
     return(
         <div className="flex flex-col p-8 gap-3 bg-white justify-center rounded-lg shadow-sm">
             <h1 className="text-lg font-semibold tracking-tight">Events ({proposedSearch.events.length}):</h1>
@@ -34,9 +44,12 @@ const ProposedSearchList = ({proposedSearch, query}: ProposedSearchListProps) =>
                     </div>
                 </div>
             )}
-            <Link href={"/search?q=" + query + "&tab=events"}>
-                <Button className="p-3 bg-red-600 text-white w-fit hover:bg-red-700 transition duration-200">Show all</Button>
+            {proposedSearch.events.length > 0 && <Link href={"/search?" + searchParams.toString() + "&tab=events"}>
+                <Button className="p-3 bg-red-600 text-white w-fit hover:bg-red-700 transition duration-200">Show
+                    all
+                </Button>
             </Link>
+            }
             <hr/>
             <h1 className="text-lg font-semibold tracking-tight">Artists: ({proposedSearch.artists.length}):</h1>
             {proposedSearch.artists.map(artist =>
@@ -55,9 +68,11 @@ const ProposedSearchList = ({proposedSearch, query}: ProposedSearchListProps) =>
                     <p className="text-base font-semibold tracking-tight">{artist.firstName} {artist.lastName}</p>
                 </Link>
             )}
-            <Link href={"/search?q=" + query + "&tab=artists"}>
-                <Button className="p-3 bg-red-600 text-white w-fit hover:bg-red-700 transition duration-200">Show all</Button>
+            {proposedSearch.artists.length > 0 && <Link href={"/search?" + searchParams.toString() + "&tab=artists"}>
+                <Button className="p-3 bg-red-600 text-white w-fit hover:bg-red-700 transition duration-200">Show
+                    all</Button>
             </Link>
+            }
             <hr/>
             <h1 className="text-lg font-semibold tracking-tight">Venues: ({proposedSearch.locations.length}):</h1>
             {proposedSearch.locations.map(location =>
@@ -79,9 +94,11 @@ const ProposedSearchList = ({proposedSearch, query}: ProposedSearchListProps) =>
                     </div>
                 </Link>
             )}
-            <Link href={"/search?q=" + query + "&tab=locations"}>
-                <Button className="p-3 bg-red-600 text-white w-fit hover:bg-red-700 transition duration-200">Show all</Button>
+            {proposedSearch.locations.length > 0 && <Link href={"/search?" + searchParams.toString() + "&tab=locations"}>
+                <Button className="p-3 bg-red-600 text-white w-fit hover:bg-red-700 transition duration-200">Show
+                    all</Button>
             </Link>
+            }
         </div>
     );
 }

@@ -1,5 +1,5 @@
 "use client"
-import {useEffect, useState} from "react"
+import {useEffect, useRef, useState} from "react"
 import {DateRange} from "react-day-picker";
 import {addDays} from "date-fns";
 import {DatePickerWithRange} from "@/components/ui/range_picker";
@@ -9,16 +9,45 @@ import {Button} from "@/components/ui/button";
 import {SearchProposed} from "@/types/types";
 import {SearchAPI} from "@/lib/search";
 import ProposedSearchList from "@/components/search/proposed_search_list";
+import {usePathname, useSearchParams} from "next/navigation";
 
 
 const SearchBar = () => {
+    const ref = useRef<HTMLDivElement>(null);
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
+    const [prevPathname, setPrevPathname] = useState(pathname+searchParams);
+    const [showSearchProposed, setShowSearchProposed] = useState(false);
     const [date, setDate] = useState<DateRange | undefined>({
         from: new Date(),
         to: addDays(new Date(), 7)
     });
-
     const [query, setQuery] = useState<string>("");
     const [searchResult, setSearchResult] = useState<SearchProposed | null>(null);
+
+    const reset = () => {
+        setShowSearchProposed(false);
+        setQuery("");
+        setSearchResult(null);
+    }
+
+    if(prevPathname !== pathname+searchParams){
+        setPrevPathname(pathname+searchParams);
+        reset();
+    }
+
+    useEffect(() => {
+        const handleOutSideClick = (event: MouseEvent) => {
+            if (ref.current && !ref.current.contains(event.target as Node)) {
+                reset();
+            }
+        };
+        window.addEventListener("mousedown", handleOutSideClick);
+        return () => {
+            window.removeEventListener("mousedown", handleOutSideClick);
+        };
+    }, [ref]);
+
     useEffect(() => {
         if(query.trim() === ""){
             return;
@@ -26,16 +55,19 @@ const SearchBar = () => {
         const debounce = setTimeout(async () => {
             const result = await SearchAPI.searchProposed(query, date?.from, date?.to)
             setSearchResult(result);
+            if(!showSearchProposed){
+                setShowSearchProposed(true);
+            }
         },500)
         return () => clearTimeout(debounce);
-    }, [query,date]);
+    }, [query,date, showSearchProposed]);
 
     const onDateChange = (date: DateRange | undefined) => {
         setDate(date)
     }
 
     return(
-        <div className="relative container mx-auto flex flex-1 items-center justify-center gap-1">
+        <div ref={ref} className="relative container mx-auto flex flex-1 items-center justify-center gap-1">
             <DatePickerWithRange
                 date={date}
                 onDateChangeAction={onDateChange}
@@ -60,10 +92,12 @@ const SearchBar = () => {
                 </Button>
             </div>
             <div className="absolute top-full left-0 right-0 z-50 mt-1.5">
-                {searchResult && (
+                {searchResult && showSearchProposed && (
                     <ProposedSearchList
                         proposedSearch={searchResult}
                         query={query}
+                        from={date?.from}
+                        to={date?.to}
                     />
                 )}
             </div>

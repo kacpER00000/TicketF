@@ -35,9 +35,10 @@ export const SearchAPI = {
         }
     },
 
-    searchEvents: async (query: string, from?: Date, to?: Date): Promise<EventSummaryPageable | null> => {
+    searchEvents: async (query: string, pageNumber: number, from?: Date, to?: Date): Promise<EventSummaryPageable | null> => {
         const params = new URLSearchParams();
 
+        params.set('page', pageNumber.toString());
         params.set('query', query);
 
         if (from) {
@@ -68,9 +69,12 @@ export const SearchAPI = {
         }
     },
 
-    searchLocations: async (query: string): Promise<LocationSummaryPageable | null> => {
+    searchLocations: async (query: string, pageNumber: number): Promise<LocationSummaryPageable | null> => {
+        const params = new URLSearchParams();
+        params.set('page', pageNumber.toString());
+        params.set('query', query);
         try{
-            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/locations/search?q=${query}`,{
+            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/locations/search?${params.toString()}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json'
@@ -89,9 +93,12 @@ export const SearchAPI = {
         }
     },
 
-    searchArtists: async (query: string): Promise<ArtistSummaryPageable | null> => {
+    searchArtists: async (query: string, pageNumber: number): Promise<ArtistSummaryPageable | null> => {
+        const params = new URLSearchParams();
+        params.set('page', pageNumber.toString());
+        params.set('query', query);
         try{
-            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/artists/search?query=${query}`,{
+            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/artists/search?${params.toString()}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json'

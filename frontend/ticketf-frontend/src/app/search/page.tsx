@@ -2,7 +2,7 @@ import SearchList from "@/components/search/search_list";
 
 const Page = () => {
     return(
-        <article className="flex items-center justify-center">
+        <article className="mx-auto w-3/4">
             <SearchList/>
         </article>
     );
