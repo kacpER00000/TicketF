@@ -1,23 +1,23 @@
 package org.ticketf_backend.config;
 
-import com.cloudinary.utils.ObjectUtils;
-import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
-import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 import org.ticketf_backend.details.CustomUserDetails;
 import org.ticketf_backend.model.Role;
 import org.ticketf_backend.model.User;
 import org.ticketf_backend.repository.RoleRepository;
+import org.ticketf_backend.service.CookieService;
 import org.ticketf_backend.service.JwtService;
 import org.ticketf_backend.service.UserService;
 
@@ -34,6 +34,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
     private final UserService userService;
     private final JwtService jwtService;
     private final RoleRepository roleRepository;
+    private final CookieService cookieService;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication) throws IOException, ServletException {
@@ -60,11 +61,11 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
                 user = userService.saveUser(user);
             }
             CustomUserDetails userDetails = new CustomUserDetails(user);
-            Map<String,Object> extraClaims = ObjectUtils.asMap(
-                    "userId", user.getUserId()
-            );
+            Map<String,Object> extraClaims = Map.of("userId", user.getUserId());
             String jwt = jwtService.generateToken(extraClaims, userDetails);
-            String redirectUrl = "http://localhost:3000/oauth2/redirect?token=" + jwt;
+            ResponseCookie cookie = cookieService.createCookie(jwt, 3600);
+            response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+            String redirectUrl = "http://localhost:3000/oauth2/redirect";
             log.info("Redirecting OAuth2 authenticated user {} to frontend", email);
             response.sendRedirect(redirectUrl);
         } catch (Exception e) {

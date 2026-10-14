@@ -1,32 +1,21 @@
 package org.ticketf_backend.config;
 
-import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.ticketf_backend.filter.JwtAuthenticationFilter;
-import org.ticketf_backend.service.CustomUserDetailsService;
-
 import java.util.List;
 
 @Configuration
@@ -37,6 +26,7 @@ public class SecurityConfig {
     private final AuthenticationProvider authenticationProvider;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final OAuth2SuccessHandler oAuth2SuccessHandler;
+    private final HttpCookieOAuth2AuthorizationRequestRepository  cookieAuthorizationRepository;
     private final CustomAuthenticationEntryPoint authenticationEntryPoint;
     @Value("${spring.application.allowed_origins}")
     private String allowedOrigins;
@@ -45,6 +35,7 @@ public class SecurityConfig {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .sessionManagement(sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(authenticationEntryPoint))
                 .authorizeHttpRequests(authorize -> authorize
@@ -60,11 +51,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/api/organizers/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/seats/**").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/seats/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
                         .anyRequest().permitAll()
                 ).authenticationProvider(authenticationProvider)
                 .oauth2Login((oauth2) ->
                         oauth2
-                                .authorizationEndpoint(auth -> auth.baseUri("/api/auth/oauth2/authorize"))
+                                .authorizationEndpoint(auth ->
+                                        auth.baseUri("/api/auth/oauth2/authorize")
+                                            .authorizationRequestRepository(cookieAuthorizationRepository)
+                                )
                                 .redirectionEndpoint(red -> red.baseUri("/api/auth/oauth2/callback/*"))
                                 .successHandler(oAuth2SuccessHandler)
                 )

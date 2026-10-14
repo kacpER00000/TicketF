@@ -22,8 +22,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class UserService {
     private final UserRepository userRepository;
-    private final OrganizerRepository organizerRepository;
     private final RoleRepository roleRepository;
+    private final OrganizerRepository organizerRepository;
     private final PasswordEncoder passwordEncoder;
 
     public void registerUser(RegisterUserRequest registerRequest) {

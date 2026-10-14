@@ -4,13 +4,18 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 public class JwtServiceTest {
 
@@ -20,11 +25,51 @@ public class JwtServiceTest {
     private static final String SECRET_KEY = "dGhpc2lzYXNlY3JldGtleWZvcnRlc3Rpbmdqd3RzZXJ2aWNlMTIzNDU2Nzg5MA==";
     private static final Long EXPIRATION_MS = 3600000L; // 1 hour
 
+    private StringRedisTemplate redisTemplate;
+    private ValueOperations<String, String> valueOperations;
+
     @BeforeEach
+    @SuppressWarnings("unchecked")
     public void setUp() {
-        jwtService = new JwtService();
+        redisTemplate = mock(StringRedisTemplate.class);
+        valueOperations = mock(ValueOperations.class);
+        lenient().when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        jwtService = new JwtService(redisTemplate);
         ReflectionTestUtils.setField(jwtService, "secretKey", SECRET_KEY);
         ReflectionTestUtils.setField(jwtService, "expiration", EXPIRATION_MS);
+    }
+
+    private UserDetails user() {
+        return User.withUsername("testuser@example.com")
+                .password("password")
+                .authorities(Collections.emptyList())
+                .build();
+    }
+
+    @Test
+    public void shouldReturnFalseWhenTokenIsBlacklisted() {
+        UserDetails userDetails = user();
+        String token = jwtService.generateToken(new HashMap<>(), userDetails);
+        when(redisTemplate.hasKey("blacklist:" + token)).thenReturn(true);
+
+        assertTrue(jwtService.isTokenOnBlacklist(token));
+        assertFalse(jwtService.isTokenValid(token, userDetails));
+    }
+
+    @Test
+    public void shouldNotBeOnBlacklistWhenKeyMissing() {
+        when(redisTemplate.hasKey(anyString())).thenReturn(false);
+
+        assertFalse(jwtService.isTokenOnBlacklist("token"));
+    }
+
+    @Test
+    public void shouldAddTokenToBlacklistWithTtl() {
+        String token = jwtService.generateToken(new HashMap<>(), user());
+
+        jwtService.addTokenToBlacklist(token);
+
+        verify(valueOperations).set(eq("blacklist:" + token), eq("1"), longThat(ttl -> ttl > 0 && ttl <= EXPIRATION_MS), eq(TimeUnit.MILLISECONDS));
     }
 
     @Test
@@ -81,7 +126,7 @@ public class JwtServiceTest {
 
     @Test
     public void shouldReturnFalseWhenTokenIsExpired() {
-        JwtService expiredJwtService = new JwtService();
+        JwtService expiredJwtService = new JwtService(redisTemplate);
         ReflectionTestUtils.setField(expiredJwtService, "secretKey", SECRET_KEY);
         ReflectionTestUtils.setField(expiredJwtService, "expiration", -1000L); // Expired 1 sec ago
 
