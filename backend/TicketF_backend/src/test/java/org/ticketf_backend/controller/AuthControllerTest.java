@@ -8,34 +8,30 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.ticketf_backend.config.CustomAuthenticationEntryPoint;
 import org.ticketf_backend.config.OAuth2SuccessHandler;
 import org.ticketf_backend.config.SecurityConfig;
-import org.ticketf_backend.details.CustomUserDetails;
 import org.ticketf_backend.filter.JwtAuthenticationFilter;
-import org.ticketf_backend.model.Role;
-import org.ticketf_backend.model.User;
 import org.ticketf_backend.request.LoginRequest;
 import org.ticketf_backend.request.RegisterOrganizerRequest;
 import org.ticketf_backend.request.RegisterUserRequest;
-import org.ticketf_backend.service.JwtService;
+import org.ticketf_backend.service.AuthService;
 import org.ticketf_backend.service.UserService;
 import tools.jackson.databind.ObjectMapper;
 
-import java.util.UUID;
+import jakarta.servlet.http.Cookie;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AuthController.class)
@@ -49,13 +45,10 @@ public class AuthControllerTest {
     private ObjectMapper objectMapper;
 
     @MockitoBean
-    private AuthenticationManager authenticationManager;
+    private AuthService authService;
 
     @MockitoBean
     private UserService userService;
-
-    @MockitoBean
-    private JwtService jwtService;
 
     @MockitoBean
     private AuthenticationProvider authenticationProvider;
@@ -126,33 +119,51 @@ public class AuthControllerTest {
     @Test
     public void shouldLoginSuccessfully() throws Exception {
         LoginRequest loginRequest = new LoginRequest("user@example.com", "password123");
-
-        User userEntity = new User("user@example.com", "password123", "John", "Doe");
-        userEntity.setUserId(UUID.randomUUID());
-        userEntity.addRole(new Role("ROLE_USER"));
-        CustomUserDetails userDetails = new CustomUserDetails(userEntity);
-
-        Authentication auth = mock(Authentication.class);
-        when(auth.getPrincipal()).thenReturn(userDetails);
-        when(authenticationManager.authenticate(any())).thenReturn(auth);
-        when(jwtService.generateToken(any(), any())).thenReturn("mocked-jwt-token");
+        String cookie = "accessToken=mocked-jwt-token; Path=/; Secure; HttpOnly";
+        when(authService.login(any(LoginRequest.class))).thenReturn(cookie);
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(loginRequest)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token").value("mocked-jwt-token"));
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, org.hamcrest.Matchers.startsWith(cookie)));
     }
 
     @Test
     public void shouldNotLoginBadCredentials() throws Exception {
         LoginRequest loginRequest = new LoginRequest("user@example.com", "wrongpassword");
 
-        doThrow(new BadCredentialsException("Bad credentials")).when(authenticationManager).authenticate(any());
+        doThrow(new BadCredentialsException("Bad credentials")).when(authService).login(any(LoginRequest.class));
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(loginRequest)))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void shouldLogoutSuccessfully() throws Exception {
+        String cookie = "accessToken=; Path=/; Max-Age=0";
+        when(authService.logout(any())).thenReturn(cookie);
+
+        mockMvc.perform(post("/api/auth/logout").with(user("user@example.com"))
+                        .cookie(new Cookie("accessToken", "jwt")))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, org.hamcrest.Matchers.startsWith(cookie)));
+    }
+
+    @Test
+    public void shouldReturnBadRequestOnLogoutWithoutToken() throws Exception {
+        when(authService.logout(any())).thenReturn(null);
+
+        mockMvc.perform(post("/api/auth/logout").with(user("user@example.com")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    public void shouldNotLogoutUnauthenticated() throws Exception {
+        mockMvc.perform(post("/api/auth/logout"));
+
+        verify(authService, never()).logout(any());
     }
 }

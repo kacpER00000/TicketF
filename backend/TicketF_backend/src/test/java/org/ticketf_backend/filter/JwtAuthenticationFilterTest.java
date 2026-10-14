@@ -2,6 +2,7 @@ package org.ticketf_backend.filter;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.AfterEach;
@@ -43,11 +44,23 @@ public class JwtAuthenticationFilterTest {
     }
 
     @Test
-    void shouldContinueFilterChainIfNoHeader() throws ServletException, IOException {
-        when(request.getHeader("Authorization")).thenReturn(null);
+    void shouldContinueFilterChainIfNoCookies() throws ServletException, IOException {
+        when(request.getCookies()).thenReturn(null);
         jwtAuthenticationFilter.doFilter(request,response,filterChain);
         verify(filterChain,times(1))
                 .doFilter(request,response);
+        verifyNoInteractions(jwtService);
+        assertNull(SecurityContextHolder.getContext()
+                .getAuthentication());
+    }
+
+    @Test
+    void shouldContinueFilterChainIfNoAccessTokenCookie() throws ServletException, IOException {
+        when(request.getCookies()).thenReturn(new Cookie[]{new Cookie("other", "value")});
+        jwtAuthenticationFilter.doFilter(request,response,filterChain);
+        verify(filterChain,times(1))
+                .doFilter(request,response);
+        verifyNoInteractions(jwtService);
         assertNull(SecurityContextHolder.getContext()
                 .getAuthentication());
     }
@@ -59,8 +72,8 @@ public class JwtAuthenticationFilterTest {
 
         CustomUserDetails mockedUserDetails = mock(CustomUserDetails.class);
 
-        when(request.getHeader("Authorization"))
-                .thenReturn("Bearer " + jwt);
+        when(request.getCookies())
+                .thenReturn(new Cookie[]{new Cookie("accessToken", jwt)});
 
         when(jwtService.extractUsername(jwt))
                 .thenReturn(email);

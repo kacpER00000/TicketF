@@ -2,6 +2,7 @@ package org.ticketf_backend.filter;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -25,17 +26,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final CustomUserDetailsService customUserDetailsService;
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        final String jwtHeader = request.getHeader("Authorization");
-        final String jwt;
-        String userEmail;
-        if (jwtHeader == null || !jwtHeader.startsWith("Bearer ")) {
+        final String jwt = extractToken(request);
+        if (jwt == null) {
             filterChain.doFilter(request, response);
             return;
         }
-        jwt=jwtHeader.substring(7);
+        String userEmail;
         try {
             userEmail = jwtService.extractUsername(jwt);
-            if (userEmail != null &&  SecurityContextHolder.getContext().getAuthentication() == null) {
+            if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = customUserDetailsService.loadUserByUsername(userEmail);
                 if(jwtService.isTokenValid(jwt, userDetails)) {
                     log.debug("JWT valid for user: {}", userEmail);
@@ -50,5 +49,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             log.warn("Failed to process JWT token: {}", e.getMessage());
         }
         filterChain.doFilter(request, response);
+    }
+
+    private String extractToken(HttpServletRequest request) {
+        if(request.getCookies() != null) {
+            for (Cookie cookie : request.getCookies()) {
+                if(cookie.getName().equals("accessToken")) {
+                    return cookie.getValue();
+                }
+            }
+        }
+        log.warn("Failed to retrieve access token from cookie");
+        return null;
     }
 }
