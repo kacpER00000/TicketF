@@ -16,6 +16,13 @@ export type EventItem = {
     artists: ArtistSummary[];
 }
 
+export type User = {
+    email: string;
+    firstName: string;
+    lastName: string;
+    organizerId: number;
+}
+
 export type EventSummary = {
     eventId: number;
     name: string;
@@ -120,4 +127,16 @@ export type SearchProposed = {
     events: EventSummary[];
     artists: ArtistSummary[];
     locations: LocationSummary[];
+}
+
+export type LoginRequest = {
+    email: string;
+    password: string;
+}
+
+export type RegisterUserRequest = {
+    email: string;
+    password: string;
+    firstName: string;
+    lastName: string;
 }
