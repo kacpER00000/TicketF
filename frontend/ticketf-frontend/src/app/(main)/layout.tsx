@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
-import "./globals.css";
+import "../globals.css"
 import Navbar from "@/components/layout/navbar";
 import { cn } from "@/lib/utils";
 import QueryProvider from "@/providers/query_provider";
+import {LoginSessionProvider} from "@/contexts/session";
 
 const inter = Inter({subsets:['latin'],variable:'--font-sans'});
 
@@ -30,8 +31,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <QueryProvider>
-          <Navbar />
-          {children}
+          <LoginSessionProvider>
+              <Navbar />
+              {children}
+          </LoginSessionProvider>
         </QueryProvider>
       </body>
     </html>
