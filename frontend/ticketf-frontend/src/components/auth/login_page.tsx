@@ -115,7 +115,7 @@ const Login = () => {
             <div className="flex items-center gap-2 text-sm font-light">
                 <p>New to TicketF?</p>
                 <Button className="w-fit bg-red-600 hover:bg-black transition duration-300" type="button">
-                    <Link href="/api/auth/register">
+                    <Link href="/auth/register">
                         Register
                     </Link>
                 </Button>
