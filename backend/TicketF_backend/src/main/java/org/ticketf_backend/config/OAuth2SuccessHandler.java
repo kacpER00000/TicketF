@@ -65,7 +65,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
             String jwt = jwtService.generateToken(extraClaims, userDetails);
             ResponseCookie cookie = cookieService.createCookie(jwt, 3600);
             response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-            String redirectUrl = "http://localhost:3000/oauth2/redirect";
+            String redirectUrl = "http://localhost:3000";
             log.info("Redirecting OAuth2 authenticated user {} to frontend", email);
             response.sendRedirect(redirectUrl);
         } catch (Exception e) {
