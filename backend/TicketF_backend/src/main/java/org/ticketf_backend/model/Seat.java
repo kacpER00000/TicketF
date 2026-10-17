@@ -28,10 +28,10 @@ public class Seat {
     @Getter
     private Location location;
 
-    @Column(name="sector")
-    @Setter
-    @Getter
-    private String sector;
+//    @Column(name="sector")
+//    @Setter
+//    @Getter
+//    private String sector;
 
     @Column(name="row_number")
     @Setter
@@ -42,6 +42,13 @@ public class Seat {
     @Setter
     @Getter
     private Integer seatNumber;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn("sector_id")
+    @JsonIgnore
+    @Setter
+    @Getter
+    private Sector sector;
 
     @OneToMany(mappedBy = "seat", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JsonIgnore
@@ -55,7 +62,7 @@ public class Seat {
 
     Seat(Location location, String sector, Integer rowNumber, Integer seatNumber) {
         this.location = location;
-        this.sector = sector;
+//        this.sector = sector;
         this.rowNumber = rowNumber;
         this.seatNumber = seatNumber;
     }

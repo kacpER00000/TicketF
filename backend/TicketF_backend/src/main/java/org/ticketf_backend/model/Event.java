@@ -63,10 +63,15 @@ public class Event {
     @BatchSize(size = 50)
     private List<EventArtist> eventArtists;
 
+//    @OneToMany(mappedBy = "event", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+//    @JsonIgnore
+//    @Getter
+//    private List<EventSeat> eventSeats;
+
     @OneToMany(mappedBy = "event", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JsonIgnore
     @Getter
-    private List<EventSeat> eventSeats;
+    private List<EventSector> eventSectors;
 
     @Column(name="img_url")
     @Getter
@@ -102,27 +107,5 @@ public class Event {
     public void removeEventArtist(EventArtist eventArtist) {
         this.eventArtists.remove(eventArtist);
         eventArtist.setEvent(null);
-    }
-
-    public void addEventSeat(EventSeat eventSeat) {
-        this.eventSeats.add(eventSeat);
-        eventSeat.setEvent(this);
-    }
-    public void removeEventSeat(EventSeat eventSeat) {
-        this.eventSeats.remove(eventSeat);
-        eventSeat.setEvent(null);
-    }
-
-    public void addEventSeats(List<EventSeat> eventSeats) {
-        for(EventSeat eventSeat : eventSeats) {
-            eventSeat.setEvent(this);
-        }
-        this.eventSeats.addAll(eventSeats);
-    }
-    public void removeEventSeats(List<EventSeat> eventSeats) {
-        for(EventSeat eventSeat : eventSeats) {
-            eventSeat.setEvent(null);
-        }
-        this.eventSeats.removeAll(eventSeats);
     }
 }
