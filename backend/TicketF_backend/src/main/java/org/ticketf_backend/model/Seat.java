@@ -44,7 +44,7 @@ public class Seat {
     private Integer seatNumber;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn("sector_id")
+    @JoinColumn(name = "sector_id")
     @JsonIgnore
     @Setter
     @Getter

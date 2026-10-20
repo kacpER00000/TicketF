@@ -3,7 +3,10 @@ package org.ticketf_backend.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 import org.ticketf_backend.status.EventType;
 
 import java.math.BigDecimal;
@@ -11,12 +14,14 @@ import java.util.List;
 
 @Entity
 @Table(name="Event_Sector",schema = "ticketf")
+@NoArgsConstructor
 @Setter
 @Getter
 public class EventSector {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Column(name="event_sector_id")
+    private Long eventSectorId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "event_id")
@@ -44,4 +49,11 @@ public class EventSector {
     @Column(name="available_tickets")
     private Integer availableTickets;
 
+    public EventSector(Event event, Sector sector, BigDecimal price, EventType eventType, Integer totalCapacity) {
+        this.event = event;
+        this.sector = sector;
+        this.price = price;
+        this.eventType = eventType;
+        this.totalCapacity = totalCapacity;
+    }
 }

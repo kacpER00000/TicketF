@@ -39,11 +39,6 @@ public class EventSeat {
     @Getter
     private EventSeatStatus status = EventSeatStatus.FREE;
 
-    @Column(name="price")
-    @Setter
-    @Getter
-    private BigDecimal price;
-
     @OneToMany(mappedBy = "eventSeat", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JsonIgnore
     @Getter
@@ -54,10 +49,9 @@ public class EventSeat {
     @Getter
     private List<OrderItem> orderItems;
 
-    EventSeat(Event event, Seat seat, BigDecimal price) {
-//        this.event = event;
+    public EventSeat(EventSector eventSector, Seat seat) {
+        this.eventSector = eventSector;
         this.seat = seat;
-        this.price = price;
     }
 
     public void addTicket(Ticket ticket) {

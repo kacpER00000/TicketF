@@ -14,7 +14,9 @@ import org.ticketf_backend.model.*;
 import org.ticketf_backend.repository.*;
 import org.ticketf_backend.request.AddEventRequest;
 import org.ticketf_backend.request.UpdateEventRequest;
+import org.ticketf_backend.status.EventSeatStatus;
 import org.ticketf_backend.status.EventStatus;
+import org.ticketf_backend.status.EventType;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -33,6 +35,7 @@ public class EventService {
     private final LocationRepository locationRepository;
     private final EventSeatRepository eventSeatRepository;
     private final EventArtistRepository eventArtistRepository;
+    private final EventSectorRepository eventSectorRepository;
 
     public Page<EventDTO> getLatestEvents(Pageable pageable) {
         LocalDateTime currentDate = LocalDateTime.now();
@@ -186,8 +189,11 @@ public class EventService {
         if(!event.getEventStatus().equals(EventStatus.DRAFT)){
             throw new IllegalStateException("Event status must be DRAFT");
         }
-        if(eventSeatRepository.countSeatsByEventId(eventId) == 0 || eventArtistRepository.countAllByEvent_EventId(eventId) == 0){
-            throw new IllegalStateException("Seats or Artists are not added to event");
+        if(eventArtistRepository.countAllByEvent_EventId(eventId) == 0){
+            throw new IllegalStateException("Artists are not added to event");
+        }
+        if(eventSectorRepository.countAllByEvent_EventIdAndEventType(eventId, EventType.STANDING) == 0 && eventSectorRepository.countAllByEvent_EventIdAndEventTypeAndEventSeats_Status(eventId, EventType.SEATED, EventSeatStatus.FREE) == 0){
+            throw new IllegalStateException("Sectors are not added to event");
         }
         event.setEventStatus(EventStatus.PUBLISHED);
     }

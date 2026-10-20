@@ -19,6 +19,9 @@ public class Sector {
     @Column(name="sector_id")
     private Long sectorId;
 
+    @Column(name="name")
+    private String name;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="location_id")
     @JsonIgnore

@@ -136,8 +136,6 @@ public final class DTOMapper {
         return new EventSeatDTO(
                 eventSeat.getId(),
                 dynamicStatus,
-                eventSeat.getPrice(),
-                seat != null ? seat.getSector() : null,
                 seat != null ? seat.getRowNumber() : null,
                 seat != null ? seat.getSeatNumber() : null
         );
@@ -221,6 +219,39 @@ public final class DTOMapper {
                 organizer.getImgUrl()
         );
     }
+
+    public static EventSectorDTO toEventSectorDTO(EventSector eventSector, List<EventSeatDTO> seats) {
+        if (eventSector == null) {
+            return null;
+        }
+        return new EventSectorDTO(
+                eventSector.getEventSectorId(),
+                eventSector.getSector().getName(),
+                eventSector.getPrice(),
+                eventSector.getEventType(),
+                eventSector.getTotalCapacity(),
+                eventSector.getAvailableTickets(),
+                seats
+        );
+    }
+
+    public static EventSectorDTO toEventSectorDTO(EventSector eventSector) {
+        if (eventSector == null) {
+            return null;
+        }
+        return new EventSectorDTO(
+                eventSector.getEventSectorId(),
+                eventSector.getSector().getName(),
+                eventSector.getPrice(),
+                eventSector.getEventType(),
+                eventSector.getTotalCapacity(),
+                eventSector.getAvailableTickets(),
+                eventSector.getEventSeats() != null
+                        ? eventSector.getEventSeats().stream().map(es -> DTOMapper.toEventSeatDTO(es, EventSeatStatus.FREE)).toList()
+                        : Collections.emptyList()
+        );
+    }
+
 
     public static SeatDTO toSeatDTO(Seat seat) {
         if (seat == null) {
