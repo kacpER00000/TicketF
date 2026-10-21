@@ -34,4 +34,10 @@ public class CartController {
         cartService.removeSeat(eventId,eventSeatId, loggedUser.getUserId());
         return ResponseEntity.noContent().build();
     }
+
+    @DeleteMapping("/standing")
+    public ResponseEntity<Void> deleteStandingFromCart(@RequestParam("eventId") Long eventId, @RequestParam("eventSectorId") Long eventSectorId, @AuthenticationPrincipal CustomUserDetails loggedUser) {
+        cartService.removeStanding(eventId, eventSectorId, loggedUser.getUserId());
+        return ResponseEntity.noContent().build();
+    }
 }

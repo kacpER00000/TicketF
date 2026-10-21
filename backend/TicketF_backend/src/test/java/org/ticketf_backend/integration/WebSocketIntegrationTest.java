@@ -2,7 +2,6 @@ package org.ticketf_backend.integration;
 
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,7 +19,7 @@ import org.ticketf_backend.event.SeatLockedEvent;
 import org.ticketf_backend.event.SeatUnlockedEvent;
 import org.ticketf_backend.service.CustomUserDetailsService;
 import org.ticketf_backend.service.JwtService;
-import org.ticketf_backend.service.SeatNotificationService;
+import org.ticketf_backend.service.EventPlaceNotificationService;
 import org.ticketf_backend.status.EventSeatStatus;
 
 import java.lang.reflect.Type;
@@ -43,7 +42,7 @@ import java.util.concurrent.TimeoutException;
 public class WebSocketIntegrationTest {
 
     @Autowired
-    private SeatNotificationService seatNotificationService;
+    private EventPlaceNotificationService eventPlaceNotificationService;
 
     @Autowired
     private JwtService jwtService;
@@ -112,7 +111,7 @@ public class WebSocketIntegrationTest {
         Thread.sleep(200);
 
         SeatLockedEvent seatLockedEvent = new SeatLockedEvent(1L, 10L);
-        seatNotificationService.handleSeatLocked(seatLockedEvent);
+        eventPlaceNotificationService.handleSeatLocked(seatLockedEvent);
 
         SeatStatusDTO seatStatus = resultKeeper.get(5, TimeUnit.SECONDS);
         assertNotNull(seatStatus);
@@ -127,7 +126,7 @@ public class WebSocketIntegrationTest {
         Thread.sleep(200);
 
         SeatUnlockedEvent seatUnlockedEvent = new SeatUnlockedEvent(1L, 10L);
-        seatNotificationService.handleSeatUnlocked(seatUnlockedEvent);
+        eventPlaceNotificationService.handleSeatUnlocked(seatUnlockedEvent);
 
         SeatStatusDTO seatStatus = resultKeeper.get(5, TimeUnit.SECONDS);
         assertNotNull(seatStatus);

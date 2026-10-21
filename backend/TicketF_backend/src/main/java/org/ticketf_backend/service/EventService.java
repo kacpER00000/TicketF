@@ -4,7 +4,6 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -16,7 +15,7 @@ import org.ticketf_backend.request.AddEventRequest;
 import org.ticketf_backend.request.UpdateEventRequest;
 import org.ticketf_backend.status.EventSeatStatus;
 import org.ticketf_backend.status.EventStatus;
-import org.ticketf_backend.status.EventType;
+import org.ticketf_backend.status.SectorType;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -192,7 +191,7 @@ public class EventService {
         if(eventArtistRepository.countAllByEvent_EventId(eventId) == 0){
             throw new IllegalStateException("Artists are not added to event");
         }
-        if(eventSectorRepository.countAllByEvent_EventIdAndEventType(eventId, EventType.STANDING) == 0 && eventSectorRepository.countAllByEvent_EventIdAndEventTypeAndEventSeats_Status(eventId, EventType.SEATED, EventSeatStatus.FREE) == 0){
+        if(eventSectorRepository.countAllByEvent_EventIdAndEventType(eventId, SectorType.STANDING) == 0 && eventSectorRepository.countAllByEvent_EventIdAndEventTypeAndEventSeats_Status(eventId, SectorType.SEATED, EventSeatStatus.FREE) == 0){
             throw new IllegalStateException("Sectors are not added to event");
         }
         event.setEventStatus(EventStatus.PUBLISHED);

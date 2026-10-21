@@ -5,14 +5,14 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.ticketf_backend.model.EventSector;
 import org.ticketf_backend.status.EventSeatStatus;
-import org.ticketf_backend.status.EventType;
+import org.ticketf_backend.status.SectorType;
 
 import java.util.List;
 
 public interface EventSectorRepository extends JpaRepository<EventSector, Long> {
-    long countAllByEvent_EventIdAndEventType(Long eventId, EventType eventType);
+    long countAllByEvent_EventIdAndEventType(Long eventId, SectorType sectorType);
 
-    long countAllByEvent_EventIdAndEventTypeAndEventSeats_Status(Long eventId, EventType eventType, EventSeatStatus status);
+    long countAllByEvent_EventIdAndEventTypeAndEventSeats_Status(Long eventId, SectorType sectorType, EventSeatStatus status);
 
     List<EventSector> findAllByEvent_EventId(Long eventId);
 

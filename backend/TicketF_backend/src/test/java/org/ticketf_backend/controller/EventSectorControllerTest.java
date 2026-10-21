@@ -31,7 +31,7 @@ import org.ticketf_backend.request.SectorUpdateRequest;
 import org.ticketf_backend.service.EventSectorService;
 import org.ticketf_backend.service.JwtService;
 import org.ticketf_backend.status.EventSeatStatus;
-import org.ticketf_backend.status.EventType;
+import org.ticketf_backend.status.SectorType;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
@@ -104,13 +104,13 @@ public class EventSectorControllerTest {
 
     private EventSectorDTO seatedSectorDTO() {
         EventSeatDTO seatDTO = new EventSeatDTO(10L, EventSeatStatus.FREE, 1, 1);
-        return new EventSectorDTO(5L, "Sector A", BigDecimal.valueOf(100), EventType.SEATED, 1, 1, List.of(seatDTO));
+        return new EventSectorDTO(5L, "Sector A", BigDecimal.valueOf(100), SectorType.SEATED, 1, 1, List.of(seatDTO));
     }
 
     private SectorConfigurationRequest standingConfig() {
         SectorConfigurationRequest config = new SectorConfigurationRequest();
         config.setSectorId(2L);
-        config.setEventType(EventType.STANDING);
+        config.setSectorType(SectorType.STANDING);
         config.setTotalCapacity(300);
         config.setPrice(BigDecimal.valueOf(80));
         return config;
@@ -212,7 +212,7 @@ public class EventSectorControllerTest {
     public void shouldReturnBadRequestWhenSectorConfigurationInvalid() throws Exception {
         SectorConfigurationRequest invalid = standingConfig();
         invalid.setPrice(null);
-        invalid.setEventType(null);
+        invalid.setSectorType(null);
 
         mockMvc.perform(post("/api/events/{eventId}/event-configuration", 1L)
                         .with(user(organizerUserDetails))

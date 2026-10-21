@@ -130,4 +130,20 @@ public class CartControllerTest {
 
         verify(cartService, times(1)).removeSeat(eventId, eventSeatId, userId);
     }
+
+    @Test
+    public void shouldDeleteStandingFromCart() throws Exception {
+        Long eventId = 1L;
+        Long eventSectorId = 5L;
+
+        doNothing().when(cartService).removeStanding(eventId, eventSectorId, userId);
+
+        mockMvc.perform(delete("/api/cart/standing")
+                        .param("eventId", eventId.toString())
+                        .param("eventSectorId", eventSectorId.toString())
+                        .with(user(mockUserDetails)))
+                .andExpect(status().isNoContent());
+
+        verify(cartService, times(1)).removeStanding(eventId, eventSectorId, userId);
+    }
 }

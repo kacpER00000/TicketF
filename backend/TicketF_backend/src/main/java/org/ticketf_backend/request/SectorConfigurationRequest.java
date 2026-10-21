@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.ticketf_backend.status.EventType;
+import org.ticketf_backend.status.SectorType;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -16,7 +16,7 @@ public class SectorConfigurationRequest {
     private Long sectorId;
 
     @NotNull(message = "Event type cannot be null")
-    private EventType eventType;
+    private SectorType sectorType;
 
     /** Required for SEATED sectors, ignored for STANDING sectors. */
     private List<Long> seatsIds;

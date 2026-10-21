@@ -22,7 +22,7 @@ import org.ticketf_backend.request.SectorConfigurationRequest;
 import org.ticketf_backend.request.SectorUpdateRequest;
 import org.ticketf_backend.status.EventSeatStatus;
 import org.ticketf_backend.status.EventStatus;
-import org.ticketf_backend.status.EventType;
+import org.ticketf_backend.status.SectorType;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -129,11 +129,11 @@ public class EventSectorServiceTest {
     }
 
     /** Creates a persisted-looking EventSector and registers it in the event. */
-    private EventSector createEventSector(Long id, Sector sector, EventType type, int total, int available) {
+    private EventSector createEventSector(Long id, Sector sector, SectorType type, int total, int available) {
         EventSector eventSector = new EventSector(event, sector, BigDecimal.valueOf(100), type, total);
         eventSector.setEventSectorId(id);
         eventSector.setAvailableTickets(available);
-        if (type == EventType.SEATED) {
+        if (type == SectorType.SEATED) {
             eventSector.setEventSeats(new ArrayList<>());
         }
         event.getEventSectors().add(eventSector);
@@ -143,7 +143,7 @@ public class EventSectorServiceTest {
     private SectorConfigurationRequest seatedRequest(Long sectorId, List<Long> seatIds) {
         SectorConfigurationRequest request = new SectorConfigurationRequest();
         request.setSectorId(sectorId);
-        request.setEventType(EventType.SEATED);
+        request.setSectorType(SectorType.SEATED);
         request.setSeatsIds(seatIds);
         request.setPrice(BigDecimal.valueOf(150));
         return request;
@@ -152,7 +152,7 @@ public class EventSectorServiceTest {
     private SectorConfigurationRequest standingRequest(Long sectorId, Integer capacity) {
         SectorConfigurationRequest request = new SectorConfigurationRequest();
         request.setSectorId(sectorId);
-        request.setEventType(EventType.STANDING);
+        request.setSectorType(SectorType.STANDING);
         request.setTotalCapacity(capacity);
         request.setPrice(BigDecimal.valueOf(80));
         return request;
@@ -177,7 +177,7 @@ public class EventSectorServiceTest {
 
     @Test
     public void shouldGetSeatsByEventIdWithDynamicRedisStatus() {
-        EventSector sector = createEventSector(1L, seatedSector, EventType.SEATED, 2, 2);
+        EventSector sector = createEventSector(1L, seatedSector, SectorType.SEATED, 2, 2);
         EventSeat es1 = createEventSeat(100L, sector, createSeat(10L, seatedSector, 1, 1), EventSeatStatus.FREE);
         EventSeat es2 = createEventSeat(101L, sector, createSeat(11L, seatedSector, 1, 2), EventSeatStatus.FREE);
         sector.getEventSeats().addAll(List.of(es1, es2));
@@ -199,7 +199,7 @@ public class EventSectorServiceTest {
 
     @Test
     public void shouldKeepSoldStatusEvenIfSeatIsLockedInRedis() {
-        EventSector sector = createEventSector(1L, seatedSector, EventType.SEATED, 1, 0);
+        EventSector sector = createEventSector(1L, seatedSector, SectorType.SEATED, 1, 0);
         sector.getEventSeats().add(createEventSeat(100L, sector, createSeat(10L, seatedSector, 1, 1), EventSeatStatus.SOLD));
 
         when(eventSectorRepository.findAllByEventIdWithSeats(EVENT_ID)).thenReturn(List.of(sector));
@@ -213,14 +213,14 @@ public class EventSectorServiceTest {
 
     @Test
     public void shouldReturnStandingSectorWithoutSeatsAndWithoutCallingRedis() {
-        EventSector standing = createEventSector(2L, standingSector, EventType.STANDING, 500, 450);
+        EventSector standing = createEventSector(2L, standingSector, SectorType.STANDING, 500, 450);
 
         when(eventSectorRepository.findAllByEventIdWithSeats(EVENT_ID)).thenReturn(List.of(standing));
 
         List<EventSectorDTO> result = eventSectorService.getSeatsByEventId(EVENT_ID);
 
         assertEquals(1, result.size());
-        assertEquals(EventType.STANDING, result.get(0).getEventType());
+        assertEquals(SectorType.STANDING, result.get(0).getSectorType());
         assertEquals(500, result.get(0).getTotalCapacity());
         assertEquals(450, result.get(0).getAvailableTickets());
         assertTrue(result.get(0).getSeats().isEmpty());
@@ -255,7 +255,7 @@ public class EventSectorServiceTest {
         EventSector seated = captor.getValue().get(0);
         EventSector standing = captor.getValue().get(1);
 
-        assertEquals(EventType.SEATED, seated.getEventType());
+        assertEquals(SectorType.SEATED, seated.getSectorType());
         assertEquals(2, seated.getTotalCapacity());
         assertEquals(2, seated.getAvailableTickets());
         assertEquals(2, seated.getEventSeats().size());
@@ -263,7 +263,7 @@ public class EventSectorServiceTest {
         assertEquals(2, result.get(0).getSeats().size());
         assertEquals(2, result.get(0).getAvailableTickets());
 
-        assertEquals(EventType.STANDING, standing.getEventType());
+        assertEquals(SectorType.STANDING, standing.getSectorType());
         assertEquals(300, standing.getTotalCapacity());
         assertEquals(300, standing.getAvailableTickets());
         assertEquals(300, result.get(1).getAvailableTickets());
@@ -288,7 +288,7 @@ public class EventSectorServiceTest {
 
     @Test
     public void shouldThrowWhenSectorAlreadyConfiguredForEvent() {
-        createEventSector(1L, standingSector, EventType.STANDING, 100, 100);
+        createEventSector(1L, standingSector, SectorType.STANDING, 100, 100);
         when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(event));
 
         assertThrows(IllegalArgumentException.class, () ->
@@ -309,7 +309,7 @@ public class EventSectorServiceTest {
     @Test
     public void shouldThrowWhenRequiredFieldsAreMissing() {
         SectorConfigurationRequest request = standingRequest(200L, 100);
-        request.setEventType(null);
+        request.setSectorType(null);
         when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(event));
 
         assertThrows(IllegalArgumentException.class, () ->
@@ -402,7 +402,7 @@ public class EventSectorServiceTest {
 
     @Test
     public void shouldUpdatePriceAndIncreaseCapacityOfStandingSector() {
-        EventSector standing = createEventSector(2L, standingSector, EventType.STANDING, 100, 60); // 40 sold
+        EventSector standing = createEventSector(2L, standingSector, SectorType.STANDING, 100, 60); // 40 sold
         when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(event));
 
         List<EventSectorDTO> result = eventSectorService.updateSectorConfigurations(userId, EVENT_ID,
@@ -417,7 +417,7 @@ public class EventSectorServiceTest {
 
     @Test
     public void shouldReduceCapacityOfStandingSectorWhenEnoughTicketsRemain() {
-        EventSector standing = createEventSector(2L, standingSector, EventType.STANDING, 100, 60); // 40 sold
+        EventSector standing = createEventSector(2L, standingSector, SectorType.STANDING, 100, 60); // 40 sold
         when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(event));
 
         eventSectorService.updateSectorConfigurations(userId, EVENT_ID, List.of(updateRequest(2L, null, 40)));
@@ -429,7 +429,7 @@ public class EventSectorServiceTest {
 
     @Test
     public void shouldUpdateOnlyPriceOfSeatedSector() {
-        EventSector seated = createEventSector(1L, seatedSector, EventType.SEATED, 10, 10);
+        EventSector seated = createEventSector(1L, seatedSector, SectorType.SEATED, 10, 10);
         when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(event));
 
         eventSectorService.updateSectorConfigurations(userId, EVENT_ID, List.of(updateRequest(1L, BigDecimal.valueOf(300), null)));
@@ -440,7 +440,7 @@ public class EventSectorServiceTest {
 
     @Test
     public void shouldThrowWhenChangingCapacityOfSeatedSector() {
-        createEventSector(1L, seatedSector, EventType.SEATED, 10, 10);
+        createEventSector(1L, seatedSector, SectorType.SEATED, 10, 10);
         when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(event));
 
         assertThrows(IllegalArgumentException.class, () ->
@@ -449,7 +449,7 @@ public class EventSectorServiceTest {
 
     @Test
     public void shouldThrowWhenReducingCapacityBelowSoldTickets() {
-        createEventSector(2L, standingSector, EventType.STANDING, 100, 10); // 90 sold
+        createEventSector(2L, standingSector, SectorType.STANDING, 100, 10); // 90 sold
         when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(event));
 
         assertThrows(IllegalArgumentException.class, () ->
@@ -466,7 +466,7 @@ public class EventSectorServiceTest {
 
     @Test
     public void shouldThrowWhenUpdateValuesAreNotPositive() {
-        createEventSector(2L, standingSector, EventType.STANDING, 100, 100);
+        createEventSector(2L, standingSector, SectorType.STANDING, 100, 100);
         when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(event));
 
         assertThrows(IllegalArgumentException.class, () ->
@@ -492,7 +492,7 @@ public class EventSectorServiceTest {
     // ---------- removeEventSeats ----------
 
     private EventSector seatedSectorWithSeats(Long id, EventSeatStatus secondSeatStatus) {
-        EventSector sector = createEventSector(id, seatedSector, EventType.SEATED, 3, 3);
+        EventSector sector = createEventSector(id, seatedSector, SectorType.SEATED, 3, 3);
         sector.getEventSeats().addAll(List.of(
                 createEventSeat(1000L, sector, createSeat(10L, seatedSector, 1, 1), EventSeatStatus.FREE),
                 createEventSeat(1001L, sector, createSeat(11L, seatedSector, 1, 2), secondSeatStatus),
@@ -556,7 +556,7 @@ public class EventSectorServiceTest {
 
     @Test
     public void shouldThrowWhenRemovingSeatsFromStandingSector() {
-        EventSector standing = createEventSector(2L, standingSector, EventType.STANDING, 100, 100);
+        EventSector standing = createEventSector(2L, standingSector, SectorType.STANDING, 100, 100);
         when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(event));
         when(eventSectorRepository.findById(2L)).thenReturn(Optional.of(standing));
 
@@ -567,7 +567,7 @@ public class EventSectorServiceTest {
     @Test
     public void shouldThrowWhenSectorBelongsToAnotherEvent() {
         Event otherEvent = createMockEvent(2L, UUID.randomUUID());
-        EventSector foreignSector = new EventSector(otherEvent, seatedSector, BigDecimal.TEN, EventType.SEATED, 1);
+        EventSector foreignSector = new EventSector(otherEvent, seatedSector, BigDecimal.TEN, SectorType.SEATED, 1);
         foreignSector.setEventSectorId(50L);
         foreignSector.setEventSeats(new ArrayList<>());
 

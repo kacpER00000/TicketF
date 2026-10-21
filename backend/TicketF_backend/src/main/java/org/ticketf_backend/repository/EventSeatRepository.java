@@ -14,23 +14,8 @@ import java.util.List;
 @Repository
 public interface EventSeatRepository extends JpaRepository<EventSeat, Long> {
     @Override
-    @EntityGraph(attributePaths = {"seat"})
+    @EntityGraph(attributePaths = {"seat","eventSector"})
     List<EventSeat> findAllById(Iterable<Long> ids);
-
-    @EntityGraph(attributePaths = {"seat"})
-    List<EventSeat> findByEvent_EventId(Long eventId);
-
-    @EntityGraph(attributePaths = {"seat"})
-    List<EventSeat> findALlByEvent_EventIdAndStatus(Long eventId, EventSeatStatus status);
-
-    @EntityGraph(attributePaths = {"seat"})
-    List<EventSeat> findALlByEvent_EventIdAndSeat_SectorAndStatus(Long eventId, String sector, EventSeatStatus status);
-
-    @EntityGraph(attributePaths = {"seat"})
-    List<EventSeat> findALlByEvent_EventIdAndSeat_SectorAndSeat_RowNumberAndStatus(Long event_eventId, String sector, Integer rowNumber, EventSeatStatus status);
-
-    @EntityGraph(attributePaths = {"seat"})
-    List<EventSeat> findALlByEvent_EventIdAndSeat_SectorAndSeat_RowNumberAndSeat_SeatNumberInAndStatus(Long event_eventId, String sector, Integer rowNumber, List<Integer> seatNumbers, EventSeatStatus status);
 
     @Modifying
     @Query("UPDATE EventSeat SET status = 'UNAVAILABLE' WHERE id in :ids")

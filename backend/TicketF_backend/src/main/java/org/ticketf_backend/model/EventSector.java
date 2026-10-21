@@ -5,9 +5,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.SQLDelete;
-import org.hibernate.annotations.SQLRestriction;
-import org.ticketf_backend.status.EventType;
+import org.ticketf_backend.status.SectorType;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -41,7 +39,7 @@ public class EventSector {
 
     @Column(name="event_type")
     @Enumerated(EnumType.STRING)
-    private EventType eventType;
+    private SectorType sectorType;
 
     @Column(name="total_capacity")
     private Integer totalCapacity;
@@ -49,11 +47,14 @@ public class EventSector {
     @Column(name="available_tickets")
     private Integer availableTickets;
 
-    public EventSector(Event event, Sector sector, BigDecimal price, EventType eventType, Integer totalCapacity) {
+    @OneToMany(mappedBy = "eventSector", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    private List<OrderItem> orderItems;
+
+    public EventSector(Event event, Sector sector, BigDecimal price, SectorType sectorType, Integer totalCapacity) {
         this.event = event;
         this.sector = sector;
         this.price = price;
-        this.eventType = eventType;
+        this.sectorType = sectorType;
         this.totalCapacity = totalCapacity;
     }
 }

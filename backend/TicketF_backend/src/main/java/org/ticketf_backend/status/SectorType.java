@@ -1,6 +1,6 @@
 package org.ticketf_backend.status;
 
-public enum EventType {
+public enum SectorType {
     SEATED,
     STANDING
 }

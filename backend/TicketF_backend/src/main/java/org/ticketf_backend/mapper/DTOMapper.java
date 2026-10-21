@@ -228,7 +228,7 @@ public final class DTOMapper {
                 eventSector.getEventSectorId(),
                 eventSector.getSector().getName(),
                 eventSector.getPrice(),
-                eventSector.getEventType(),
+                eventSector.getSectorType(),
                 eventSector.getTotalCapacity(),
                 eventSector.getAvailableTickets(),
                 seats
@@ -243,7 +243,7 @@ public final class DTOMapper {
                 eventSector.getEventSectorId(),
                 eventSector.getSector().getName(),
                 eventSector.getPrice(),
-                eventSector.getEventType(),
+                eventSector.getSectorType(),
                 eventSector.getTotalCapacity(),
                 eventSector.getAvailableTickets(),
                 eventSector.getEventSeats() != null

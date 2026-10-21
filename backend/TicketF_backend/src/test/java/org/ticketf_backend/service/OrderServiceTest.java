@@ -15,7 +15,7 @@ import org.ticketf_backend.event.OrderCreatedEvent;
 import org.ticketf_backend.event.OrderExpiredEvent;
 import org.ticketf_backend.model.Order;
 import org.ticketf_backend.model.User;
-import org.ticketf_backend.redis.CartItemRedisModel;
+import org.ticketf_backend.redis.CartSeatedItemRedisModel;
 import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.repository.EventSeatRepository;
 import org.ticketf_backend.repository.OrderItemRepository;
@@ -71,11 +71,11 @@ public class OrderServiceTest {
         UUID orderId = UUID.randomUUID();
         String cartKey = "cart:" + userId;
 
-        CartItemRedisModel item = new CartItemRedisModel(100L, 10L);
+        CartSeatedItemRedisModel item = new CartSeatedItemRedisModel(100L, 10L);
         CartRedisModel cart = new CartRedisModel();
         cart.setEventId(1L);
         cart.setTemporaryTotalAmount(BigDecimal.valueOf(150));
-        cart.setItems(List.of(item));
+        cart.setSeatedItems(List.of(item));
 
         User user = new User("test@example.com", "pass", "John", "Doe");
         user.setUserId(userId);

@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class CartItemRedisModel {
+public class CartSeatedItemRedisModel {
     private Long eventSeatId;
     private Long seatId;
 }

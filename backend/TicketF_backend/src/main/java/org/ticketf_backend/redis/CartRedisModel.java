@@ -15,12 +15,13 @@ import java.util.List;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CartRedisModel {
     private Long eventId;
-    private List<CartItemRedisModel> items = new ArrayList<>();
+    private List<CartSeatedItemRedisModel> seatedItems = new ArrayList<>();
+    private List<CartStandingItemRedisModel> standingItems = new ArrayList<>();
     private BigDecimal temporaryTotalAmount;
 
     @JsonIgnore
     public List<Long> getEventSeatIds() {
-        if (items == null) return List.of();
-        return items.stream().map(CartItemRedisModel::getEventSeatId).toList();
+        if (seatedItems == null) return List.of();
+        return seatedItems.stream().map(CartSeatedItemRedisModel::getEventSeatId).toList();
     }
 }

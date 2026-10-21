@@ -3,16 +3,13 @@ package org.ticketf_backend.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.data.redis.listener.KeyExpirationEventMessageListener;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;
 import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
-import org.springframework.scripting.ScriptSource;
 import org.springframework.scripting.support.ResourceScriptSource;
 
 @Configuration
@@ -40,8 +37,14 @@ public class RedisConfig {
     }
 
     @Bean
-    public RedisScript<String> removeFromCartScript(){
-        ResourceScriptSource scriptSource = new ResourceScriptSource(new ClassPathResource("scripts/removeFromCart.lua"));
+    public RedisScript<String> removeSeatFromCartScript(){
+        ResourceScriptSource scriptSource = new ResourceScriptSource(new ClassPathResource("scripts/removeSeatFromCart.lua"));
+        return RedisScript.of(scriptSource.getResource(), String.class);
+    }
+
+    @Bean
+    public RedisScript<String> removeStandingFromCartScript(){
+        ResourceScriptSource scriptSource = new ResourceScriptSource(new ClassPathResource("scripts/removeStandingFromCart.lua"));
         return RedisScript.of(scriptSource.getResource(), String.class);
     }
 }

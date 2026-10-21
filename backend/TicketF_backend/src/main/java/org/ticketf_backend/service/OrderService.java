@@ -101,7 +101,7 @@ public class OrderService {
         }
         orderItemRepository.saveAll(orderItems);
         log.info("Order created successfully with ID: {}, amount: {}", savedOrder.getOrderId(), totalAmount);
-        publisher.publishEvent(new OrderCreatedEvent(savedOrder.getOrderId(), loggedUserId, cart.getEventId(), cart.getItems()));
+        publisher.publishEvent(new OrderCreatedEvent(savedOrder.getOrderId(), loggedUserId, cart.getEventId(), cart.getSeatedItems()));
         return new CreateOrderDTO(savedOrder.getOrderId());
     }
     

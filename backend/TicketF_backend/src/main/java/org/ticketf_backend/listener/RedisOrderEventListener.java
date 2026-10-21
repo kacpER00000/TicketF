@@ -11,7 +11,7 @@ import org.ticketf_backend.event.OrderCreatedEvent;
 import org.ticketf_backend.event.OrderExpiredEvent;
 import org.ticketf_backend.event.SeatUnlockedEvent;
 import org.ticketf_backend.model.EventSeat;
-import org.ticketf_backend.redis.CartItemRedisModel;
+import org.ticketf_backend.redis.CartSeatedItemRedisModel;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -34,7 +34,7 @@ public class RedisOrderEventListener {
         stringRedisTemplate.opsForValue().set(orderKey, orderKey, Duration.ofMinutes(15));
 
         if (event.getItems() != null) {
-            for (CartItemRedisModel item : event.getItems()) {
+            for (CartSeatedItemRedisModel item : event.getItems()) {
                 String oldLockKey = "lock:event:" + event.getEventId() + ":seat:" + item.getSeatId();
                 stringRedisTemplate.persist(oldLockKey);
             }

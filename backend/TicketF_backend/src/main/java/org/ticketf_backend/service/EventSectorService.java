@@ -16,7 +16,7 @@ import org.ticketf_backend.repository.SeatRepository;
 import org.ticketf_backend.request.*;
 import org.ticketf_backend.status.EventSeatStatus;
 import org.ticketf_backend.status.EventStatus;
-import org.ticketf_backend.status.EventType;
+import org.ticketf_backend.status.SectorType;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -78,7 +78,7 @@ public class EventSectorService {
         List<EventSector> newEventSectors = new ArrayList<>();
 
         for(SectorConfigurationRequest request : sectorConfigurationsRequest) {
-            if (request.getSectorId() == null || request.getEventType() == null || request.getPrice() == null) {
+            if (request.getSectorId() == null || request.getSectorType() == null || request.getPrice() == null) {
                 throw new IllegalArgumentException("Sector ID, event type and price are required");
             }
             if (!alreadyConfiguredSectorIds.add(request.getSectorId())) {
@@ -90,7 +90,7 @@ public class EventSectorService {
                     .orElseThrow(() -> new IllegalArgumentException("Sector ID " + request.getSectorId() + " invalid or does not belong to location"));
 
             EventSector eventSector;
-            if (request.getEventType() == EventType.SEATED) {
+            if (request.getSectorType() == SectorType.SEATED) {
                 List<Long> seatsIds = request.getSeatsIds();
                 if (seatsIds == null || seatsIds.isEmpty()) {
                     throw new IllegalArgumentException("Seat IDs are required for a SEATED sector");
@@ -106,7 +106,7 @@ public class EventSectorService {
                 if (seats.stream().anyMatch(s -> !s.getSector().getSectorId().equals(sector.getSectorId()))) {
                     throw new IllegalArgumentException("Some seats do not belong to this sector");
                 }
-                eventSector = new EventSector(event, sector, request.getPrice(), EventType.SEATED, seats.size());
+                eventSector = new EventSector(event, sector, request.getPrice(), SectorType.SEATED, seats.size());
                 List<EventSeat> newEventSeats = seats.stream()
                         .map(seat -> new EventSeat(eventSector, seat))
                         .collect(Collectors.toCollection(ArrayList::new));
@@ -117,7 +117,7 @@ public class EventSectorService {
                 if (request.getTotalCapacity() == null || request.getTotalCapacity() <= 0) {
                     throw new IllegalArgumentException("Total capacity must be greater than zero for a STANDING sector");
                 }
-                eventSector = new EventSector(event, sector, request.getPrice(), request.getEventType(), request.getTotalCapacity());
+                eventSector = new EventSector(event, sector, request.getPrice(), request.getSectorType(), request.getTotalCapacity());
                 eventSector.setAvailableTickets(request.getTotalCapacity());
             }
             newEventSectors.add(eventSector);
@@ -147,7 +147,7 @@ public class EventSectorService {
             }
 
             if (request.getNewTotalCapacity() != null) {
-                if (sectorToUpdate.getEventType().equals(EventType.SEATED)) {
+                if (sectorToUpdate.getSectorType().equals(SectorType.SEATED)) {
                     throw new IllegalArgumentException("Cannot directly change capacity of a SEATED sector. You must add/remove physical seats.");
                 }
                 if (request.getNewTotalCapacity() <= 0) {
@@ -185,7 +185,7 @@ public class EventSectorService {
         if (sector.getEvent() == null || !eventId.equals(sector.getEvent().getEventId())) {
             throw new IllegalArgumentException("Sector does not belong to this event");
         }
-        if (sector.getEventType() != EventType.SEATED) {
+        if (sector.getSectorType() != SectorType.SEATED) {
             throw new IllegalArgumentException("Cannot remove specific seats from a STANDING sector.");
         }
 
