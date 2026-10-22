@@ -22,6 +22,10 @@ public class Order {
     @Setter
     @Getter
     private UUID orderId;
+    @Column(name="cart_id")
+    @Setter
+    @Getter
+    private UUID cartId;
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="user_id")
     @JsonIgnore

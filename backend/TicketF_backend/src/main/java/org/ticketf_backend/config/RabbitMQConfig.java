@@ -29,6 +29,14 @@ public class RabbitMQConfig {
     public static final String DLQ_EMAIL_QUEUE = "email-dlq";
     public static final String DLQ_EMAIL_ROUTING_KEY = "email.dlq";
 
+    public static final String CART_STANDING_TTL_EXCHANGE_NAME = "cart-standing-ttl-exchange";
+    public static final String CART_STANDING_TTL_QUEUE = "cart-standing-ttl-queue";
+    public static final String CART_STANDING_TTL_ROUTING_KEY = "cart-standing-ttl.key";
+
+    public static final String DLX_CART_STANDING_EXCHANGE_NAME = "cart-standing-exchange-dlx";
+    public static final String DLQ_CART_STANDING_QUEUE = "cart-standing-queue-dlq";
+    public static final String DLQ_CART_STANDING_ROUTING_KEY = "cart-standing.dlq";
+
     @Bean
     public Queue paymentQueue(){
         return QueueBuilder.durable(PAYMENT_QUEUE)
@@ -43,6 +51,40 @@ public class RabbitMQConfig {
                 .withArgument("x-dead-letter-exchange", DLX_EMAIL_EXCHANGE_NAME)
                 .withArgument("x-dead-letter-routing-key", DLQ_EMAIL_ROUTING_KEY)
                 .build();
+    }
+
+    @Bean
+    public TopicExchange cartStandingExchange(){
+        return new TopicExchange(CART_STANDING_TTL_EXCHANGE_NAME);
+    }
+
+    @Bean
+    public Queue cartStandingQueue(){
+        return QueueBuilder.durable(CART_STANDING_TTL_QUEUE)
+                .withArgument("x-message-ttl", 300000)
+                .withArgument("x-dead-letter-exchange", DLX_CART_STANDING_EXCHANGE_NAME)
+                .withArgument("x-dead-letter-routing-key", DLQ_CART_STANDING_ROUTING_KEY)
+                .build();
+    }
+
+    @Bean
+    public Binding cartStandingBinding(){
+        return BindingBuilder.bind(cartStandingQueue()).to(cartStandingExchange()).with(CART_STANDING_TTL_ROUTING_KEY);
+    }
+
+    @Bean
+    public TopicExchange deadCartStandingExchange(){
+        return new TopicExchange(DLX_CART_STANDING_EXCHANGE_NAME);
+    }
+
+    @Bean
+    public Queue deadCartStandingQueue(){
+        return QueueBuilder.durable(DLQ_CART_STANDING_QUEUE).build();
+    }
+
+    @Bean
+    public Binding deadCartStandingBinding(){
+        return BindingBuilder.bind(deadCartStandingQueue()).to(deadCartStandingExchange()).with(DLQ_CART_STANDING_ROUTING_KEY);
     }
 
     @Bean

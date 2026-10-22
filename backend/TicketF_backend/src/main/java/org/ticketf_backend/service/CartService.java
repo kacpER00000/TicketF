@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.data.redis.serializer.RedisSerializer;
@@ -15,6 +16,7 @@ import org.ticketf_backend.event.SeatUnlockedEvent;
 import org.ticketf_backend.event.SectorStandingBookedEvent;
 import org.ticketf_backend.mapper.DTOMapper;
 import org.ticketf_backend.model.*;
+import org.ticketf_backend.rabbitmq.publisher.CartStandingExpirationEventPublisher;
 import org.ticketf_backend.redis.CartSeatedItemRedisModel;
 import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.redis.CartStandingItemRedisModel;
@@ -42,6 +44,8 @@ public class CartService {
     private final RedisScript<String> removeStandingFromCartScript;
     private final ObjectMapper objectMapper;
     private final ApplicationEventPublisher publisher;
+    private final CartStandingExpirationEventPublisher cartStandingExpirationEventPublisher;
+    private final RedisTemplate<Object, Object> redisTemplate;
 
     public CartDTO getCart(UUID loggedUserId) {
         log.info("Fetching cart for user: {}", loggedUserId);
@@ -75,6 +79,7 @@ public class CartService {
         List<EventSeat> seats = eventSeatRepository.findAllById(eventSeatIds);
         List<CartSeatedItemRedisModel> cartSeatedItems = new ArrayList<>();
         String cartKey =  "cart:" + loggedUserId;
+        String cartId = UUID.randomUUID().toString();
         BigDecimal totalPrice = BigDecimal.ZERO;
         for (EventSeat eventSeat : seats) {
             if (!eventSeat.getStatus().equals(EventSeatStatus.FREE)) {
@@ -112,11 +117,11 @@ public class CartService {
         try{
             String cartSeatedItemsJson = objectMapper.writeValueAsString(cartSeatedItems);
             String cartStandingItemsJson = objectMapper.writeValueAsString(cartStandingItems);
-            stringRedisTemplate.execute(
+            cartId = stringRedisTemplate.execute(
                     addToCartScript,
                     RedisSerializer.string(),
                     RedisSerializer.string(),
-                    Collections.singletonList(cartKey),
+                    List.of(cartKey, cartId),
                     cartSeatedItemsJson,
                     cartStandingItemsJson,
                     totalPrice.toString(),
@@ -126,14 +131,15 @@ public class CartService {
             for (EventSeat eventSeat : seats) {
                 publisher.publishEvent(new SeatLockedEvent(eventId, eventSeat.getSeat().getSeatId()));
             }
-            for(EventSector eventSector : sectors){
-                String currentAvailableTicketsKey = "event:" + event.getEventId() + ":eventSectorId:" + eventSector.getEventSectorId() + ":availableTickets";
+            for(CartStandingItemRedisModel cartStandingItem : cartStandingItems){
+                String currentAvailableTicketsKey = "event:" + event.getEventId() + ":eventSectorId:" + cartStandingItem.getEventSectorId() + ":availableTickets";
                 String currentAvailableTicketsValue = stringRedisTemplate.opsForValue().get(currentAvailableTicketsKey);
                 if(currentAvailableTicketsValue == null){
                     throw new IllegalStateException("AvailableTickets not found");
                 }
                 Integer currentAvailableTickets = Integer.valueOf(currentAvailableTicketsValue);
-                publisher.publishEvent(new SectorStandingBookedEvent(eventId, eventSector.getEventSectorId(), currentAvailableTickets));
+                publisher.publishEvent(new SectorStandingBookedEvent(eventId, cartStandingItem.getEventSectorId(), currentAvailableTickets));
+                cartStandingExpirationEventPublisher.sendCartStandingExpireEvent(loggedUserId, UUID.fromString(cartId), addToCartRequest.getEventId(), cartStandingItem.getEventSectorId(), cartStandingItem.getQuantity());
             }
             log.info("Successfully updated cart for user: {}", loggedUserId);
         } catch (Exception e) {

@@ -1,4 +1,5 @@
 local cartKey = KEYS[1]
+local cartId = KEYS[2]
 local newCartSeatedItemsJson = ARGV[1]
 local newCartSeatedItems = cjson.decode(newCartSeatedItemsJson)
 local newCartStandingItemsJson = ARGV[2]
@@ -9,7 +10,6 @@ local userId = tostring(ARGV[5])
 
 local function encodeCart(cartToEncode)
     local json = cjson.encode(cartToEncode)
-    -- cjson serializes empty tables as objects, but CartRedisModel expects arrays
     json = string.gsub(json, '"seatedItems":{}', '"seatedItems":[]')
     json = string.gsub(json, '"standingItems":{}', '"standingItems":[]')
     return json
@@ -26,10 +26,12 @@ if cartJson and cartJson ~= "" then
     if cart.eventId and tostring(cart.eventId) ~= eventId then
         return redis.error_reply("Cannot add seats from a different event to an existing cart")
     end
+    cartId = cart.cartId
 else
     cart = {
         ["@class"] = "org.ticketf_backend.redis.CartRedisModel",
         eventId = tonumber(eventId),
+        cartId = tostring(cartId),
         seatedItems = {},
         standingItems = {},
         temporaryTotalAmount = 0
@@ -44,7 +46,6 @@ for _, item in ipairs(newCartSeatedItems) do
     end
 end
 
--- validate every standing request before any write (a script error does not roll back earlier writes)
 local requestedPerSector = {}
 for _, item in ipairs(newCartStandingItems) do
     local sectorKey = tostring(item.eventSectorId)
@@ -79,4 +80,4 @@ cart.temporaryTotalAmount = math.floor((cart.temporaryTotalAmount + totalAmount)
 local updatedCartJson = encodeCart(cart)
 redis.call('SET', cartKey, updatedCartJson, 'EX', 300)
 
-return "OK"
+return cartId

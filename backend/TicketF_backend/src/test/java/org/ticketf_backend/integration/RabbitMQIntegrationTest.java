@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.ActiveProfiles;
@@ -22,12 +23,15 @@ import org.ticketf_backend.config.RabbitMQConfig;
 import org.ticketf_backend.config.RabbitMQTestConfig;
 import org.ticketf_backend.config.RedisTestConfig;
 import org.ticketf_backend.model.*;
+import org.ticketf_backend.rabbitmq.message.CartStandingMessage;
 import org.ticketf_backend.rabbitmq.message.PaymentMessage;
 import org.ticketf_backend.rabbitmq.message.SendEmailMessage;
+import org.ticketf_backend.rabbitmq.publisher.CartStandingExpirationEventPublisher;
 import org.ticketf_backend.rabbitmq.publisher.EmailEventPublisher;
 import org.ticketf_backend.repository.EventRepository;
 import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.service.PaymentProcessingFacade;
+import org.ticketf_backend.status.OrderStatus;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,6 +60,12 @@ public class RabbitMQIntegrationTest {
 
     @Autowired
     private RabbitTemplate rabbitTemplate;
+
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
+
+    @Autowired
+    private CartStandingExpirationEventPublisher cartStandingExpirationEventPublisher;
 
     @MockitoBean
     private PaymentProcessingFacade paymentProcessingFacade;
@@ -187,5 +197,63 @@ public class RabbitMQIntegrationTest {
                    .fromMessage(dlqMessage);
            assertEquals(sendEmailMessage.getOrderId(), failedMessage.getOrderId());
         });
+    }
+
+    @Test
+    void shouldPublishCartStandingMessageToTtlQueue(){
+        UUID userId = UUID.randomUUID();
+        UUID cartId = UUID.randomUUID();
+
+        cartStandingExpirationEventPublisher.sendCartStandingExpireEvent(userId, cartId, 1L, 5L, 3);
+
+        await().atMost(5, TimeUnit.SECONDS).untilAsserted(() -> {
+            Message ttlMessage = rabbitTemplate.receive(RabbitMQConfig.CART_STANDING_TTL_QUEUE);
+            assertNotNull(ttlMessage);
+            CartStandingMessage received = (CartStandingMessage) rabbitTemplate
+                    .getMessageConverter()
+                    .fromMessage(ttlMessage);
+            assertEquals(userId, received.getUserId());
+            assertEquals(cartId, received.getCartId());
+            assertEquals(1L, received.getEventId());
+            assertEquals(5L, received.getEventSectorId());
+            assertEquals(3, received.getQuantity());
+        });
+    }
+
+    @Test
+    void shouldReturnStandingTicketsWhenCartExpires(){
+        UUID cartId = UUID.randomUUID();
+        Long eventId = 101L;
+        Long eventSectorId = 201L;
+        String availableTicketsKey = "event:" + eventId + ":eventSectorId:" + eventSectorId + ":availableTickets";
+        stringRedisTemplate.opsForValue().set(availableTicketsKey, "7");
+
+        when(orderRepository.findByCartId(cartId)).thenReturn(Optional.empty());
+
+        CartStandingMessage message = new CartStandingMessage(UUID.randomUUID(), cartId, eventId, eventSectorId, 3);
+        rabbitTemplate.convertAndSend(RabbitMQConfig.DLX_CART_STANDING_EXCHANGE_NAME, RabbitMQConfig.DLQ_CART_STANDING_ROUTING_KEY, message);
+
+        await().atMost(15, TimeUnit.SECONDS).untilAsserted(() ->
+                assertEquals("10", stringRedisTemplate.opsForValue().get(availableTicketsKey)));
+    }
+
+    @Test
+    void shouldNotReturnStandingTicketsWhenCartOrderIsPaid(){
+        UUID cartId = UUID.randomUUID();
+        Long eventId = 102L;
+        Long eventSectorId = 202L;
+        String availableTicketsKey = "event:" + eventId + ":eventSectorId:" + eventSectorId + ":availableTickets";
+        stringRedisTemplate.opsForValue().set(availableTicketsKey, "7");
+
+        Order order = mock(Order.class);
+        when(order.getStatus()).thenReturn(OrderStatus.PAID);
+        when(orderRepository.findByCartId(cartId)).thenReturn(Optional.of(order));
+
+        CartStandingMessage message = new CartStandingMessage(UUID.randomUUID(), cartId, eventId, eventSectorId, 3);
+        rabbitTemplate.convertAndSend(RabbitMQConfig.DLX_CART_STANDING_EXCHANGE_NAME, RabbitMQConfig.DLQ_CART_STANDING_ROUTING_KEY, message);
+
+        await().atMost(15, TimeUnit.SECONDS).untilAsserted(() ->
+                verify(orderRepository, times(1)).findByCartId(cartId));
+        assertEquals("7", stringRedisTemplate.opsForValue().get(availableTicketsKey));
     }
 }

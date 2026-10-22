@@ -86,6 +86,7 @@ public class OrderService {
         BigDecimal totalAmount = cart.getTemporaryTotalAmount();
         User loggedUser = getUserEntity(loggedUserId);
         Order order = new Order();
+        order.setCartId(UUID.fromString(cart.getCartId()));
         order.setUser(loggedUser);
         order.setTotalAmount(totalAmount);
         order.setStatus(OrderStatus.PENDING);

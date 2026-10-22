@@ -15,6 +15,7 @@ import org.ticketf_backend.model.Event;
 import org.ticketf_backend.model.EventSeat;
 import org.ticketf_backend.model.EventSector;
 import org.ticketf_backend.model.Seat;
+import org.ticketf_backend.rabbitmq.publisher.CartStandingExpirationEventPublisher;
 import org.ticketf_backend.redis.CartSeatedItemRedisModel;
 import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.redis.CartStandingItemRedisModel;
@@ -69,6 +70,9 @@ class CartServiceRedisIntegrationTest {
 
     @MockitoBean
     private SimpMessagingTemplate messagingTemplate;
+
+    @MockitoBean
+    private CartStandingExpirationEventPublisher cartStandingExpirationEventPublisher;
 
     private EventSector createSector(Long eventSectorId, SectorType type, BigDecimal price, Integer availableTickets) {
         EventSector eventSector = new EventSector();
@@ -140,9 +144,56 @@ class CartServiceRedisIntegrationTest {
 
         assertEquals(2, cart.getSeatedItems().size());
         assertTrue(cart.getStandingItems().isEmpty());
+        assertNotNull(cart.getCartId());
+        assertDoesNotThrow(() -> UUID.fromString(cart.getCartId()));
         assertEquals(0, new BigDecimal("400.00").compareTo(cart.getTemporaryTotalAmount()));
         assertEquals(loggedUserId.toString(), redisTemplate.opsForValue().get(seatLockKey(eventId, seatId1)));
         assertEquals(loggedUserId.toString(), redisTemplate.opsForValue().get(seatLockKey(eventId, seatId2)));
+        verifyNoInteractions(cartStandingExpirationEventPublisher);
+    }
+
+    @Test
+    void shouldKeepCartIdWhenAddingToExistingCart() throws JsonProcessingException {
+        UUID loggedUserId = UUID.randomUUID();
+        Long eventId = 1L;
+        Long eventSectorId = 14L;
+        String cartKey = "cart:" + loggedUserId;
+
+        redisTemplate.opsForValue().set(availableTicketsKey(eventId, eventSectorId), "10");
+
+        mockPublishedEvent(eventId);
+        EventSector seatedSector = createSector(1L, SectorType.SEATED, BigDecimal.valueOf(200.00), 100);
+        EventSeat eventSeat = mockEventSeat(10L, 20L, seatedSector);
+        when(eventSeatRepository.findAllById(List.of(10L))).thenReturn(List.of(eventSeat));
+        when(eventSeatRepository.findAllById(List.of())).thenReturn(List.of());
+        when(eventSectorRepository.findAllById(List.of(eventSectorId)))
+                .thenReturn(List.of(createSector(eventSectorId, SectorType.STANDING, BigDecimal.valueOf(20), 10)));
+
+        AddToCartRequest seatedRequest = new AddToCartRequest();
+        seatedRequest.setEventId(eventId);
+        seatedRequest.setEventSeatsIds(List.of(10L));
+        cartService.addSeats(seatedRequest, loggedUserId);
+
+        String firstCartId = readCart(cartKey).getCartId();
+        assertNotNull(firstCartId);
+
+        AddToCartStanding standing = new AddToCartStanding();
+        standing.setEventSectorId(eventSectorId);
+        standing.setQuantity(2);
+
+        AddToCartRequest standingRequest = new AddToCartRequest();
+        standingRequest.setEventId(eventId);
+        standingRequest.setEventSeatsIds(List.of());
+        standingRequest.setStandings(List.of(standing));
+        cartService.addSeats(standingRequest, loggedUserId);
+
+        CartRedisModel cart = readCart(cartKey);
+
+        assertEquals(firstCartId, cart.getCartId());
+        assertEquals(1, cart.getSeatedItems().size());
+        assertEquals(1, cart.getStandingItems().size());
+        verify(cartStandingExpirationEventPublisher, times(1))
+                .sendCartStandingExpireEvent(loggedUserId, UUID.fromString(firstCartId), eventId, eventSectorId, 2);
     }
 
     @Test
@@ -178,6 +229,9 @@ class CartServiceRedisIntegrationTest {
         assertEquals(3, cart.getStandingItems().get(0).getQuantity());
         assertEquals(0, new BigDecimal("60").compareTo(cart.getTemporaryTotalAmount()));
         assertEquals("7", redisTemplate.opsForValue().get(availableTicketsKey(eventId, eventSectorId)));
+        assertNotNull(cart.getCartId());
+        verify(cartStandingExpirationEventPublisher, times(1))
+                .sendCartStandingExpireEvent(loggedUserId, UUID.fromString(cart.getCartId()), eventId, eventSectorId, 3);
     }
 
     @Test
@@ -211,6 +265,7 @@ class CartServiceRedisIntegrationTest {
         assertNull(redisTemplate.opsForValue().get(cartKey));
         assertNull(redisTemplate.opsForValue().get(seatLockKey(eventId, seatId)));
         assertEquals("2", redisTemplate.opsForValue().get(availableTicketsKey(eventId, eventSectorId)));
+        verifyNoInteractions(cartStandingExpirationEventPublisher);
     }
 
     @Test
@@ -233,6 +288,7 @@ class CartServiceRedisIntegrationTest {
 
         CartRedisModel initialCart = new CartRedisModel(
                 eventId,
+                UUID.randomUUID().toString(),
                 items,
                 new ArrayList<>(),
                 price
@@ -265,6 +321,7 @@ class CartServiceRedisIntegrationTest {
 
         CartRedisModel initialCart = new CartRedisModel(
                 eventId,
+                UUID.randomUUID().toString(),
                 new ArrayList<>(List.of(new CartSeatedItemRedisModel(eventSeatId, seatId))),
                 new ArrayList<>(),
                 BigDecimal.valueOf(200.00)
@@ -292,6 +349,7 @@ class CartServiceRedisIntegrationTest {
 
         CartRedisModel initialCart = new CartRedisModel(
                 eventId,
+                UUID.randomUUID().toString(),
                 new ArrayList<>(List.of(new CartSeatedItemRedisModel(eventSeatId, seatId))),
                 new ArrayList<>(List.of(new CartStandingItemRedisModel(eventSectorId, 3))),
                 BigDecimal.valueOf(260.00)
@@ -322,6 +380,7 @@ class CartServiceRedisIntegrationTest {
 
         CartRedisModel initialCart = new CartRedisModel(
                 eventId,
+                UUID.randomUUID().toString(),
                 new ArrayList<>(List.of(new CartSeatedItemRedisModel(eventSeatId, seatId))),
                 new ArrayList<>(),
                 BigDecimal.valueOf(200.00)
@@ -352,6 +411,7 @@ class CartServiceRedisIntegrationTest {
 
         CartRedisModel initialCart = new CartRedisModel(
                 eventId,
+                UUID.randomUUID().toString(),
                 new ArrayList<>(List.of(new CartSeatedItemRedisModel(eventSeatId, seatId))),
                 new ArrayList<>(List.of(
                         new CartStandingItemRedisModel(eventSectorId, 3),
@@ -387,6 +447,7 @@ class CartServiceRedisIntegrationTest {
 
         CartRedisModel initialCart = new CartRedisModel(
                 eventId,
+                UUID.randomUUID().toString(),
                 new ArrayList<>(),
                 new ArrayList<>(List.of(new CartStandingItemRedisModel(eventSectorId, 3))),
                 BigDecimal.valueOf(60.00)
@@ -414,6 +475,7 @@ class CartServiceRedisIntegrationTest {
 
         CartRedisModel initialCart = new CartRedisModel(
                 eventId,
+                UUID.randomUUID().toString(),
                 new ArrayList<>(),
                 new ArrayList<>(List.of(new CartStandingItemRedisModel(otherEventSectorId, 3))),
                 BigDecimal.valueOf(60.00)

@@ -15,6 +15,7 @@ import java.util.List;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CartRedisModel {
     private Long eventId;
+    private String cartId;
     private List<CartSeatedItemRedisModel> seatedItems = new ArrayList<>();
     private List<CartStandingItemRedisModel> standingItems = new ArrayList<>();
     private BigDecimal temporaryTotalAmount;

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -16,6 +17,7 @@ import org.ticketf_backend.event.SeatLockedEvent;
 import org.ticketf_backend.event.SeatUnlockedEvent;
 import org.ticketf_backend.event.SectorStandingBookedEvent;
 import org.ticketf_backend.model.*;
+import org.ticketf_backend.rabbitmq.publisher.CartStandingExpirationEventPublisher;
 import org.ticketf_backend.redis.CartSeatedItemRedisModel;
 import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.repository.EventRepository;
@@ -33,6 +35,7 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -69,9 +72,14 @@ public class CartServiceTest {
     @Mock
     private ApplicationEventPublisher publisher;
 
+    @Mock
+    private CartStandingExpirationEventPublisher cartStandingExpirationEventPublisher;
+
+    @Mock
+    private RedisTemplate<Object, Object> redisTemplate;
+
     private CartService cartService;
 
-    // Built manually: Mockito's constructor injection cannot tell apart mocks of the same generic type (RedisScript<String>)
     @BeforeEach
     public void setUp() {
         cartService = new CartService(
@@ -83,8 +91,16 @@ public class CartServiceTest {
                 removeSeatFromCartScript,
                 removeStandingFromCartScript,
                 objectMapper,
-                publisher
+                publisher,
+                cartStandingExpirationEventPublisher,
+                redisTemplate
         );
+    }
+
+    private boolean isAddToCartKeys(List<?> keys, UUID userId) {
+        return keys.size() == 2
+                && keys.get(0).equals("cart:" + userId)
+                && UUID.fromString(keys.get(1).toString()) != null;
     }
 
     private Event createPublishedEvent(Long eventId) {
@@ -205,10 +221,11 @@ public class CartServiceTest {
 
         verify(stringRedisTemplate, times(1)).execute(
                 eq(addToCartScript), any(), any(),
-                eq(List.of("cart:" + userId)),
+                argThat(keys -> isAddToCartKeys(keys, userId)),
                 eq("[]"), eq("[]"), eq("100"), eq(eventId.toString()), eq(userId.toString())
         );
         verify(publisher, times(1)).publishEvent(any(SeatLockedEvent.class));
+        verifyNoInteractions(cartStandingExpirationEventPublisher);
     }
 
     @Test
@@ -235,16 +252,96 @@ public class CartServiceTest {
         when(objectMapper.writeValueAsString(any())).thenReturn("[]");
         when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.get("event:" + eventId + ":eventSectorId:" + eventSectorId + ":availableTickets")).thenReturn("7");
+        UUID cartId = UUID.randomUUID();
+        when(stringRedisTemplate.execute(
+                eq(addToCartScript), any(), any(),
+                argThat(keys -> isAddToCartKeys(keys, userId)),
+                eq("[]"), eq("[]"), eq("60"), eq(eventId.toString()), eq(userId.toString())
+        )).thenReturn(cartId.toString());
 
         assertDoesNotThrow(() -> cartService.addSeats(request, userId));
 
-        verify(stringRedisTemplate, times(1)).execute(
-                eq(addToCartScript), any(), any(),
-                eq(List.of("cart:" + userId)),
-                eq("[]"), eq("[]"), eq("60"), eq(eventId.toString()), eq(userId.toString())
-        );
         verify(publisher, times(1)).publishEvent(new SectorStandingBookedEvent(eventId, eventSectorId, 7));
         verify(publisher, never()).publishEvent(any(SeatLockedEvent.class));
+        verify(cartStandingExpirationEventPublisher, times(1))
+                .sendCartStandingExpireEvent(userId, cartId, eventId, eventSectorId, 3);
+    }
+
+    @Test
+    public void shouldUseCartIdReturnedByScriptWhenCartAlreadyExists() throws Exception {
+        UUID userId = UUID.randomUUID();
+        Long eventId = 1L;
+        Long eventSectorId = 5L;
+
+        Event event = createPublishedEvent(eventId);
+        EventSector eventSector = createSector(eventSectorId, SectorType.STANDING, BigDecimal.valueOf(20), 10);
+
+        AddToCartStanding standing = new AddToCartStanding();
+        standing.setEventSectorId(eventSectorId);
+        standing.setQuantity(2);
+
+        AddToCartRequest request = new AddToCartRequest();
+        request.setEventId(eventId);
+        request.setEventSeatsIds(List.of());
+        request.setStandings(List.of(standing));
+
+        UUID existingCartId = UUID.randomUUID();
+
+        when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
+        when(eventSeatRepository.findAllById(List.of())).thenReturn(List.of());
+        when(eventSectorRepository.findAllById(List.of(eventSectorId))).thenReturn(List.of(eventSector));
+        when(objectMapper.writeValueAsString(any())).thenReturn("[]");
+        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.get("event:" + eventId + ":eventSectorId:" + eventSectorId + ":availableTickets")).thenReturn("8");
+        when(stringRedisTemplate.execute(
+                eq(addToCartScript), any(), any(),
+                argThat(keys -> isAddToCartKeys(keys, userId)),
+                eq("[]"), eq("[]"), eq("40"), eq(eventId.toString()), eq(userId.toString())
+        )).thenReturn(existingCartId.toString());
+
+        assertDoesNotThrow(() -> cartService.addSeats(request, userId));
+
+        verify(cartStandingExpirationEventPublisher, times(1))
+                .sendCartStandingExpireEvent(userId, existingCartId, eventId, eventSectorId, 2);
+    }
+
+    @Test
+    public void shouldThrowExceptionWhenExpirationEventCannotBeSent() throws Exception {
+        UUID userId = UUID.randomUUID();
+        Long eventId = 1L;
+        Long eventSectorId = 5L;
+
+        Event event = createPublishedEvent(eventId);
+        EventSector eventSector = createSector(eventSectorId, SectorType.STANDING, BigDecimal.valueOf(20), 10);
+
+        AddToCartStanding standing = new AddToCartStanding();
+        standing.setEventSectorId(eventSectorId);
+        standing.setQuantity(3);
+
+        AddToCartRequest request = new AddToCartRequest();
+        request.setEventId(eventId);
+        request.setEventSeatsIds(List.of());
+        request.setStandings(List.of(standing));
+
+        UUID cartId = UUID.randomUUID();
+
+        when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
+        when(eventSeatRepository.findAllById(List.of())).thenReturn(List.of());
+        when(eventSectorRepository.findAllById(List.of(eventSectorId))).thenReturn(List.of(eventSector));
+        when(objectMapper.writeValueAsString(any())).thenReturn("[]");
+        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.get("event:" + eventId + ":eventSectorId:" + eventSectorId + ":availableTickets")).thenReturn("7");
+        when(stringRedisTemplate.execute(
+                eq(addToCartScript), any(), any(),
+                argThat(keys -> isAddToCartKeys(keys, userId)),
+                eq("[]"), eq("[]"), eq("60"), eq(eventId.toString()), eq(userId.toString())
+        )).thenReturn(cartId.toString());
+        doThrow(new RuntimeException("RabbitMQ unavailable")).when(cartStandingExpirationEventPublisher)
+                .sendCartStandingExpireEvent(userId, cartId, eventId, eventSectorId, 3);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> cartService.addSeats(request, userId));
+
+        assertEquals("RabbitMQ unavailable", ex.getMessage());
     }
 
     @Test
@@ -271,7 +368,7 @@ public class CartServiceTest {
 
         assertThrows(IllegalStateException.class, () -> cartService.addSeats(request, userId));
 
-        verifyNoInteractions(publisher);
+        verifyNoInteractions(publisher, cartStandingExpirationEventPublisher);
     }
 
     @Test
