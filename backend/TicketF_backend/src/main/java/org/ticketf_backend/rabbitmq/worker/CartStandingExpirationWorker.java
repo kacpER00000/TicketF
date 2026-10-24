@@ -24,8 +24,8 @@ public class CartStandingExpirationWorker {
     @RabbitListener(queues = RabbitMQConfig.DLQ_CART_STANDING_QUEUE)
     public void expireCart(CartStandingMessage message) {
         Optional<Order> optionalOrder = orderRepository.findByCartId(message.getCartId());
-        if (optionalOrder.isPresent() && optionalOrder.get().getStatus() == OrderStatus.PAID) {
-            log.info("Order for cart {} was PAID. Skipping expiration.", message.getCartId());
+        if (optionalOrder.isPresent()) {
+            log.info("Order for cart {} exists. Skipping expiration.", message.getCartId());
             return;
         }
         String availableTicketsKey = "event:" + message.getEventId() + ":eventSectorId:" + message.getEventSectorId() + ":availableTickets";

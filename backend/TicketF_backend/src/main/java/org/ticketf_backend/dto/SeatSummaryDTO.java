@@ -11,8 +11,7 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class SeatSummaryDTO {
     private Long seatId;
-    private String sector;
     private Integer rowNumber;
     private Integer seatNumber;
-    private BigDecimal price;
+    private EventSectorSummaryDTO sectorSummary;
 }

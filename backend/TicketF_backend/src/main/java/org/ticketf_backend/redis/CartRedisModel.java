@@ -25,4 +25,10 @@ public class CartRedisModel {
         if (seatedItems == null) return List.of();
         return seatedItems.stream().map(CartSeatedItemRedisModel::getEventSeatId).toList();
     }
+
+    @JsonIgnore
+    public List<Long> getEventSectorIds(){
+        if(standingItems == null) return List.of();
+        return standingItems.stream().map(CartStandingItemRedisModel::getEventSectorId).toList();
+    }
 }

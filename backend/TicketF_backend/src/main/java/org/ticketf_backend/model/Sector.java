@@ -28,7 +28,6 @@ public class Sector {
     private Location location;
 
     @OneToMany(mappedBy = "sector", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-    @JoinColumn(name = "sector_id")
     @JsonIgnore
     private List<Seat> seats;
 }

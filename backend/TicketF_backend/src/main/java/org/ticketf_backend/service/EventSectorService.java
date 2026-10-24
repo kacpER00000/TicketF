@@ -216,8 +216,7 @@ public class EventSectorService {
         sector.setTotalCapacity(sector.getTotalCapacity() - removedCount);
         sector.setAvailableTickets(sector.getAvailableTickets() - removedCount);
 
-        sector.getEventSeats().removeAll(seatsToRemove);
-        eventSeatRepository.deleteAll(seatsToRemove);
+        eventSeatRepository.markAsUnavailableByIdIn(idsToRemove);
     }
 
 

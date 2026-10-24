@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.data.redis.serializer.RedisSerializer;
@@ -45,7 +44,6 @@ public class CartService {
     private final ObjectMapper objectMapper;
     private final ApplicationEventPublisher publisher;
     private final CartStandingExpirationEventPublisher cartStandingExpirationEventPublisher;
-    private final RedisTemplate<Object, Object> redisTemplate;
 
     public CartDTO getCart(UUID loggedUserId) {
         log.info("Fetching cart for user: {}", loggedUserId);
@@ -64,7 +62,8 @@ public class CartService {
 
         Event event = getEventEntity(cart.getEventId());
         List<EventSeat> eventSeats = eventSeatRepository.findAllById(cart.getEventSeatIds());
-        return DTOMapper.toCartDTO(event, eventSeats);
+        List<EventSector> eventSectors = eventSectorRepository.findAllById(cart.getEventSectorIds());
+        return DTOMapper.toCartDTO(event, eventSeats, eventSectors);
     }
 
     public void addSeats(AddToCartRequest addToCartRequest, UUID loggedUserId) {
@@ -75,7 +74,7 @@ public class CartService {
             log.warn("Attempt to add seats to non-published event: {}", eventId);
             throw new IllegalStateException("Event is not published");
         }
-        List<Long> eventSeatIds = addToCartRequest.getEventSeatsIds();
+        List<Long> eventSeatIds = Optional.ofNullable(addToCartRequest.getEventSeatsIds()).orElse(List.of());
         List<EventSeat> seats = eventSeatRepository.findAllById(eventSeatIds);
         List<CartSeatedItemRedisModel> cartSeatedItems = new ArrayList<>();
         String cartKey =  "cart:" + loggedUserId;

@@ -191,7 +191,7 @@ public class EventService {
         if(eventArtistRepository.countAllByEvent_EventId(eventId) == 0){
             throw new IllegalStateException("Artists are not added to event");
         }
-        if(eventSectorRepository.countAllByEvent_EventIdAndEventType(eventId, SectorType.STANDING) == 0 && eventSectorRepository.countAllByEvent_EventIdAndEventTypeAndEventSeats_Status(eventId, SectorType.SEATED, EventSeatStatus.FREE) == 0){
+        if(eventSectorRepository.countAllByEvent_EventIdAndSectorType(eventId, SectorType.STANDING) == 0 && eventSectorRepository.countAllByEvent_EventIdAndSectorTypeAndEventSeats_Status(eventId, SectorType.SEATED, EventSeatStatus.FREE) == 0){
             throw new IllegalStateException("Sectors are not added to event");
         }
         event.setEventStatus(EventStatus.PUBLISHED);

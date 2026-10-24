@@ -10,9 +10,9 @@ import org.ticketf_backend.status.SectorType;
 import java.util.List;
 
 public interface EventSectorRepository extends JpaRepository<EventSector, Long> {
-    long countAllByEvent_EventIdAndEventType(Long eventId, SectorType sectorType);
+    long countAllByEvent_EventIdAndSectorType(Long eventId, SectorType sectorType);
 
-    long countAllByEvent_EventIdAndEventTypeAndEventSeats_Status(Long eventId, SectorType sectorType, EventSeatStatus status);
+    long countAllByEvent_EventIdAndSectorTypeAndEventSeats_Status(Long eventId, SectorType sectorType, EventSeatStatus status);
 
     List<EventSector> findAllByEvent_EventId(Long eventId);
 

@@ -63,15 +63,17 @@ public class Event {
     @BatchSize(size = 50)
     private List<EventArtist> eventArtists;
 
-//    @OneToMany(mappedBy = "event", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-//    @JsonIgnore
-//    @Getter
-//    private List<EventSeat> eventSeats;
-
     @OneToMany(mappedBy = "event", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JsonIgnore
     @Getter
     private List<EventSector> eventSectors;
+
+    @OneToMany(mappedBy = "event", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JsonIgnore
+    @Getter
+    @BatchSize(size = 10)
+    private List<Order> orders;
+
 
     @Column(name="img_url")
     @Getter
