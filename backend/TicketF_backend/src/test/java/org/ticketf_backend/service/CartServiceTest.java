@@ -11,6 +11,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.core.script.RedisScript;
+import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.ticketf_backend.dto.CartDTO;
 import org.ticketf_backend.event.SeatLockedEvent;
@@ -75,9 +76,6 @@ public class CartServiceTest {
     @Mock
     private CartStandingExpirationEventPublisher cartStandingExpirationEventPublisher;
 
-    @Mock
-    private RedisTemplate<Object, Object> redisTemplate;
-
     private CartService cartService;
 
     @BeforeEach
@@ -92,8 +90,7 @@ public class CartServiceTest {
                 removeStandingFromCartScript,
                 objectMapper,
                 publisher,
-                cartStandingExpirationEventPublisher,
-                redisTemplate
+                cartStandingExpirationEventPublisher
         );
     }
 
@@ -169,6 +166,7 @@ public class CartServiceTest {
         Seat seat = eventSeat.getSeat();
         Sector sector = new Sector();
         sector.setName("A");
+        eventSector.setSector(sector);
         seat.setSector(sector);
         seat.setRowNumber(1);
         seat.setSeatNumber(1);
@@ -180,6 +178,7 @@ public class CartServiceTest {
         when(objectMapper.readValue(jsonString, CartRedisModel.class)).thenReturn(cartRedisModel);
         when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
         when(eventSeatRepository.findAllById(List.of(eventSeatId))).thenReturn(List.of(eventSeat));
+        when(eventSectorRepository.findAllById(List.of())).thenReturn(List.of());
 
         CartDTO cartDTO = cartService.getCart(userId);
 
@@ -220,8 +219,8 @@ public class CartServiceTest {
         assertDoesNotThrow(() -> cartService.addSeats(request, userId));
 
         verify(stringRedisTemplate, times(1)).execute(
-                eq(addToCartScript), any(), any(),
-                argThat(keys -> isAddToCartKeys(keys, userId)),
+                eq(addToCartScript), any(RedisSerializer.class), any(RedisSerializer.class),
+                argThat((List<String> keys) -> isAddToCartKeys(keys, userId)),
                 eq("[]"), eq("[]"), eq("100"), eq(eventId.toString()), eq(userId.toString())
         );
         verify(publisher, times(1)).publishEvent(any(SeatLockedEvent.class));
@@ -254,8 +253,8 @@ public class CartServiceTest {
         when(valueOperations.get("event:" + eventId + ":eventSectorId:" + eventSectorId + ":availableTickets")).thenReturn("7");
         UUID cartId = UUID.randomUUID();
         when(stringRedisTemplate.execute(
-                eq(addToCartScript), any(), any(),
-                argThat(keys -> isAddToCartKeys(keys, userId)),
+                eq(addToCartScript), any(RedisSerializer.class), any(RedisSerializer.class),
+                argThat((List<String> keys) -> isAddToCartKeys(keys, userId)),
                 eq("[]"), eq("[]"), eq("60"), eq(eventId.toString()), eq(userId.toString())
         )).thenReturn(cartId.toString());
 
@@ -294,8 +293,8 @@ public class CartServiceTest {
         when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.get("event:" + eventId + ":eventSectorId:" + eventSectorId + ":availableTickets")).thenReturn("8");
         when(stringRedisTemplate.execute(
-                eq(addToCartScript), any(), any(),
-                argThat(keys -> isAddToCartKeys(keys, userId)),
+                eq(addToCartScript), any(RedisSerializer.class), any(RedisSerializer.class),
+                argThat((List<String> keys) -> isAddToCartKeys(keys, userId)),
                 eq("[]"), eq("[]"), eq("40"), eq(eventId.toString()), eq(userId.toString())
         )).thenReturn(existingCartId.toString());
 
@@ -332,8 +331,8 @@ public class CartServiceTest {
         when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.get("event:" + eventId + ":eventSectorId:" + eventSectorId + ":availableTickets")).thenReturn("7");
         when(stringRedisTemplate.execute(
-                eq(addToCartScript), any(), any(),
-                argThat(keys -> isAddToCartKeys(keys, userId)),
+                eq(addToCartScript), any(RedisSerializer.class), any(RedisSerializer.class),
+                argThat((List<String> keys) -> isAddToCartKeys(keys, userId)),
                 eq("[]"), eq("[]"), eq("60"), eq(eventId.toString()), eq(userId.toString())
         )).thenReturn(cartId.toString());
         doThrow(new RuntimeException("RabbitMQ unavailable")).when(cartStandingExpirationEventPublisher)
@@ -424,7 +423,7 @@ public class CartServiceTest {
         assertDoesNotThrow(() -> cartService.removeSeat(eventId, eventSeatId, userId));
 
         verify(stringRedisTemplate, times(1)).execute(
-                eq(removeSeatFromCartScript), any(), any(),
+                eq(removeSeatFromCartScript), any(RedisSerializer.class), any(RedisSerializer.class),
                 eq(List.of("cart:" + userId)),
                 eq(eventSeatId.toString()), eq(seatId.toString()), eq("100"), eq(eventId.toString()), eq(userId.toString())
         );
@@ -452,7 +451,7 @@ public class CartServiceTest {
 
         when(eventSeatRepository.findById(eventSeatId)).thenReturn(Optional.of(eventSeat));
         when(stringRedisTemplate.execute(
-                eq(removeSeatFromCartScript), any(), any(),
+                eq(removeSeatFromCartScript), any(RedisSerializer.class), any(RedisSerializer.class),
                 eq(List.of("cart:" + userId)),
                 eq(eventSeatId.toString()), eq("10"), eq("100"), eq(eventId.toString()), eq(userId.toString())
         )).thenThrow(new RuntimeException("Your cart is empty"));
@@ -474,7 +473,7 @@ public class CartServiceTest {
 
         when(eventSectorRepository.findById(eventSectorId)).thenReturn(Optional.of(eventSector));
         when(stringRedisTemplate.execute(
-                eq(removeStandingFromCartScript), any(), any(),
+                eq(removeStandingFromCartScript), any(RedisSerializer.class), any(RedisSerializer.class),
                 eq(List.of("cart:" + userId)),
                 eq(eventSectorId.toString()), eq("20"), eq(eventId.toString())
         )).thenReturn("10");
@@ -504,7 +503,7 @@ public class CartServiceTest {
 
         when(eventSectorRepository.findById(eventSectorId)).thenReturn(Optional.of(eventSector));
         when(stringRedisTemplate.execute(
-                eq(removeStandingFromCartScript), any(), any(),
+                eq(removeStandingFromCartScript), any(RedisSerializer.class), any(RedisSerializer.class),
                 eq(List.of("cart:" + userId)),
                 eq(eventSectorId.toString()), eq("20"), eq(eventId.toString())
         )).thenThrow(new RuntimeException("Sector 5 is not in your cart"));

@@ -3,6 +3,7 @@ package org.ticketf_backend.integration;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.redis.testcontainers.RedisContainer;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -73,6 +74,14 @@ class CartServiceRedisIntegrationTest {
 
     @MockitoBean
     private CartStandingExpirationEventPublisher cartStandingExpirationEventPublisher;
+
+    @BeforeEach
+    void setUp() {
+        var connectionFactory = redisTemplate.getConnectionFactory();
+        if (connectionFactory != null) {
+            connectionFactory.getConnection().serverCommands().flushAll();
+        }
+    }
 
     private EventSector createSector(Long eventSectorId, SectorType type, BigDecimal price, Integer availableTickets) {
         EventSector eventSector = new EventSector();
@@ -147,8 +156,8 @@ class CartServiceRedisIntegrationTest {
         assertNotNull(cart.getCartId());
         assertDoesNotThrow(() -> UUID.fromString(cart.getCartId()));
         assertEquals(0, new BigDecimal("400.00").compareTo(cart.getTemporaryTotalAmount()));
-        assertEquals(loggedUserId.toString(), redisTemplate.opsForValue().get(seatLockKey(eventId, seatId1)));
-        assertEquals(loggedUserId.toString(), redisTemplate.opsForValue().get(seatLockKey(eventId, seatId2)));
+        assertEquals(loggedUserId.toString(), redisTemplate.opsForValue().get(seatLockKey(eventId, 10L)));
+        assertEquals(loggedUserId.toString(), redisTemplate.opsForValue().get(seatLockKey(eventId, 20L)));
         verifyNoInteractions(cartStandingExpirationEventPublisher);
     }
 

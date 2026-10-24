@@ -13,11 +13,14 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.ticketf_backend.dto.CreateOrderDTO;
 import org.ticketf_backend.event.OrderCreatedEvent;
 import org.ticketf_backend.event.OrderExpiredEvent;
+import org.ticketf_backend.model.Event;
 import org.ticketf_backend.model.Order;
 import org.ticketf_backend.model.User;
 import org.ticketf_backend.redis.CartSeatedItemRedisModel;
 import org.ticketf_backend.redis.CartRedisModel;
+import org.ticketf_backend.repository.EventRepository;
 import org.ticketf_backend.repository.EventSeatRepository;
+import org.ticketf_backend.repository.EventSectorRepository;
 import org.ticketf_backend.repository.OrderItemRepository;
 import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.repository.UserRepository;
@@ -42,6 +45,9 @@ public class OrderServiceTest {
     private OrderRepository orderRepository;
 
     @Mock
+    private EventRepository eventRepository;
+
+    @Mock
     private OrderItemRepository orderItemRepository;
 
     @Mock
@@ -49,6 +55,9 @@ public class OrderServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private EventSectorRepository eventSectorRepository;
 
     @Mock
     private ObjectMapper objectMapper;
@@ -69,10 +78,12 @@ public class OrderServiceTest {
     public void shouldCreateOrderSuccessfully() throws Exception {
         UUID userId = UUID.randomUUID();
         UUID orderId = UUID.randomUUID();
+        UUID cartId = UUID.randomUUID();
         String cartKey = "cart:" + userId;
 
         CartSeatedItemRedisModel item = new CartSeatedItemRedisModel(100L, 10L);
         CartRedisModel cart = new CartRedisModel();
+        cart.setCartId(cartId.toString());
         cart.setEventId(1L);
         cart.setTemporaryTotalAmount(BigDecimal.valueOf(150));
         cart.setSeatedItems(List.of(item));
@@ -81,8 +92,13 @@ public class OrderServiceTest {
         user.setUserId(userId);
         ReflectionTestUtils.setField(user, "orders", new ArrayList<>());
 
+        Event event = new Event();
+        event.setEventId(1L);
+
         Order savedOrder = new Order();
         savedOrder.setOrderId(orderId);
+        savedOrder.setCartId(cartId);
+        savedOrder.setEvent(event);
         savedOrder.setUser(user);
         savedOrder.setTotalAmount(BigDecimal.valueOf(150));
         savedOrder.setStatus(OrderStatus.PENDING);
@@ -93,6 +109,7 @@ public class OrderServiceTest {
         when(valueOperations.get(cartKey)).thenReturn(cartJson);
         when(objectMapper.readValue(cartJson, CartRedisModel.class)).thenReturn(cart);
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(event));
         when(orderRepository.save(any(Order.class))).thenReturn(savedOrder);
 
         CreateOrderDTO createOrderDTO = orderService.createOrder(userId);
@@ -117,8 +134,12 @@ public class OrderServiceTest {
     @Test
     public void shouldExpirePendingOrderSuccessfully() {
         UUID orderId = UUID.randomUUID();
+        Event event = new Event();
+        event.setEventId(1L);
+
         Order order = new Order();
         order.setOrderId(orderId);
+        order.setEvent(event);
         order.setStatus(OrderStatus.PENDING);
         ReflectionTestUtils.setField(order, "orderItems", Collections.emptyList());
 

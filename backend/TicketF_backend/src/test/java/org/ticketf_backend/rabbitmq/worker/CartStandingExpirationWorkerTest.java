@@ -56,37 +56,29 @@ public class CartStandingExpirationWorkerTest {
     }
 
     @Test
-    public void shouldReturnTicketsToSectorWhenOrderIsPending() {
+    public void shouldSkipExpirationWhenOrderIsPending() {
         UUID cartId = UUID.randomUUID();
         CartStandingMessage message = createMessage(cartId, 1L, 5L, 2);
-        String key = availableTicketsKey(1L, 5L);
 
         Order order = mock(Order.class);
-        when(order.getStatus()).thenReturn(OrderStatus.PENDING);
         when(orderRepository.findByCartId(cartId)).thenReturn(Optional.of(order));
-        when(redisTemplate.hasKey(key)).thenReturn(true);
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
 
         worker.expireCart(message);
 
-        verify(valueOperations, times(1)).increment(key, 2);
+        verifyNoInteractions(redisTemplate, valueOperations);
     }
 
     @Test
-    public void shouldReturnTicketsToSectorWhenOrderIsCancelled() {
+    public void shouldSkipExpirationWhenOrderIsCancelled() {
         UUID cartId = UUID.randomUUID();
         CartStandingMessage message = createMessage(cartId, 1L, 5L, 4);
-        String key = availableTicketsKey(1L, 5L);
 
         Order order = mock(Order.class);
-        when(order.getStatus()).thenReturn(OrderStatus.CANCELLED);
         when(orderRepository.findByCartId(cartId)).thenReturn(Optional.of(order));
-        when(redisTemplate.hasKey(key)).thenReturn(true);
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
 
         worker.expireCart(message);
 
-        verify(valueOperations, times(1)).increment(key, 4);
+        verifyNoInteractions(redisTemplate, valueOperations);
     }
 
     @Test
@@ -95,7 +87,6 @@ public class CartStandingExpirationWorkerTest {
         CartStandingMessage message = createMessage(cartId, 1L, 5L, 3);
 
         Order order = mock(Order.class);
-        when(order.getStatus()).thenReturn(OrderStatus.PAID);
         when(orderRepository.findByCartId(cartId)).thenReturn(Optional.of(order));
 
         worker.expireCart(message);

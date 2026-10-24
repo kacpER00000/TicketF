@@ -16,7 +16,9 @@ import org.ticketf_backend.model.*;
 import org.ticketf_backend.repository.*;
 import org.ticketf_backend.request.AddEventRequest;
 import org.ticketf_backend.request.UpdateEventRequest;
+import org.ticketf_backend.status.EventSeatStatus;
 import org.ticketf_backend.status.EventStatus;
+import org.ticketf_backend.status.SectorType;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -48,6 +50,9 @@ public class EventServiceTest {
     @Mock
     private EventArtistRepository eventArtistRepository;
 
+    @Mock
+    private EventSectorRepository eventSectorRepository;
+
     @InjectMocks
     private EventService eventService;
 
@@ -78,7 +83,7 @@ public class EventServiceTest {
         event.setEventId(eventId);
         event.setEventStatus(EventStatus.DRAFT);
         ReflectionTestUtils.setField(event, "eventArtists", new ArrayList<>());
-        ReflectionTestUtils.setField(event, "eventSeats", new ArrayList<>());
+        ReflectionTestUtils.setField(event, "eventSectors", new ArrayList<>());
 
         return event;
     }
@@ -380,8 +385,8 @@ public class EventServiceTest {
         Event event = createMockEvent(1L, userId);
 
         when(eventRepository.findById(1L)).thenReturn(Optional.of(event));
-        when(eventSeatRepository.countSeatsByEventId(1L)).thenReturn(10L);
         when(eventArtistRepository.countAllByEvent_EventId(1L)).thenReturn(2L);
+        when(eventSectorRepository.countAllByEvent_EventIdAndSectorType(1L, SectorType.STANDING)).thenReturn(1L);
 
         assertDoesNotThrow(() -> eventService.publishEvent(1L, userId));
         assertEquals(EventStatus.PUBLISHED, event.getEventStatus());
@@ -393,7 +398,7 @@ public class EventServiceTest {
         Event event = createMockEvent(1L, userId);
 
         when(eventRepository.findById(1L)).thenReturn(Optional.of(event));
-        when(eventSeatRepository.countSeatsByEventId(1L)).thenReturn(0L);
+        when(eventArtistRepository.countAllByEvent_EventId(1L)).thenReturn(0L);
 
         assertThrows(IllegalStateException.class, () -> eventService.publishEvent(1L, userId));
     }

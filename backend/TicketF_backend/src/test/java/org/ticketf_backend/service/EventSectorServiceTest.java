@@ -514,12 +514,8 @@ public class EventSectorServiceTest {
 
         assertEquals(1, sector.getTotalCapacity());
         assertEquals(1, sector.getAvailableTickets());
-        assertEquals(1, sector.getEventSeats().size());
-        assertEquals(1001L, sector.getEventSeats().get(0).getId());
 
-        ArgumentCaptor<List<EventSeat>> captor = ArgumentCaptor.forClass(List.class);
-        verify(eventSeatRepository).deleteAll(captor.capture());
-        assertEquals(List.of(1000L, 1002L), captor.getValue().stream().map(EventSeat::getId).toList());
+        verify(eventSeatRepository).markAsUnavailableByIdIn(Set.of(1000L, 1002L));
     }
 
     @Test

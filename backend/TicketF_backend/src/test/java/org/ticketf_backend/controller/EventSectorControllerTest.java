@@ -16,6 +16,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.ticketf_backend.config.CustomAuthenticationEntryPoint;
+import org.ticketf_backend.config.HttpCookieOAuth2AuthorizationRequestRepository;
 import org.ticketf_backend.config.OAuth2SuccessHandler;
 import org.ticketf_backend.config.SecurityConfig;
 import org.ticketf_backend.details.CustomUserDetails;
@@ -72,6 +73,9 @@ public class EventSectorControllerTest {
 
     @MockitoBean
     private OAuth2SuccessHandler oAuth2SuccessHandler;
+
+    @MockitoBean
+    private HttpCookieOAuth2AuthorizationRequestRepository cookieAuthorizationRepository;
 
     @MockitoBean
     private CustomAuthenticationEntryPoint authenticationEntryPoint;
@@ -148,7 +152,7 @@ public class EventSectorControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].sectorId").value(5L))
                 .andExpect(jsonPath("$[0].sectorName").value("Sector A"))
-                .andExpect(jsonPath("$[0].eventType").value("SEATED"))
+                .andExpect(jsonPath("$[0].sectorType").value("SEATED"))
                 .andExpect(jsonPath("$[0].seats[0].eventSeatId").value(10L))
                 .andExpect(jsonPath("$[0].seats[0].status").value("FREE"));
     }

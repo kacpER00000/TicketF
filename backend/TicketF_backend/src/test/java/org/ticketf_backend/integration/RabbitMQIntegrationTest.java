@@ -99,7 +99,6 @@ public class RabbitMQIntegrationTest {
         Seat seat = mock(Seat.class);
         when(event.getEventId()).thenReturn(eventId);
         when(seat.getSeatId()).thenReturn(seatId);
-        when(eventSeat.getEvent()).thenReturn(event);
         when(eventSeat.getSeat()).thenReturn(seat);
 
         OrderItem orderItem = mock(OrderItem.class);

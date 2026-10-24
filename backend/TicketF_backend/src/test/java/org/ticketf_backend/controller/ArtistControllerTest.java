@@ -11,6 +11,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.ticketf_backend.config.CustomAuthenticationEntryPoint;
+import org.ticketf_backend.config.HttpCookieOAuth2AuthorizationRequestRepository;
 import org.ticketf_backend.config.OAuth2SuccessHandler;
 import org.ticketf_backend.config.SecurityConfig;
 import org.ticketf_backend.dto.ArtistDTO;
@@ -63,6 +64,9 @@ public class ArtistControllerTest {
 
     @MockitoBean
     private OAuth2SuccessHandler oAuth2SuccessHandler;
+
+    @MockitoBean
+    private HttpCookieOAuth2AuthorizationRequestRepository cookieAuthorizationRepository;
 
     @MockitoBean
     private CustomAuthenticationEntryPoint authenticationEntryPoint;
