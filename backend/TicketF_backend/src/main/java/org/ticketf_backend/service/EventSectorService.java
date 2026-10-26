@@ -123,6 +123,10 @@ public class EventSectorService {
             newEventSectors.add(eventSector);
         }
         List<EventSector> savedSectors = eventSectorRepository.saveAll(newEventSectors);
+        for(EventSector savedSector : savedSectors) {
+            String availableTicketsKey = "event:" + eventId + ":eventSectorId:" + savedSector.getEventSectorId() + ":availableTickets";
+            redisTemplate.opsForValue().set(availableTicketsKey, savedSector.getAvailableTickets());
+        }
         return savedSectors.stream().map(DTOMapper::toEventSectorDTO).toList();
     }
 

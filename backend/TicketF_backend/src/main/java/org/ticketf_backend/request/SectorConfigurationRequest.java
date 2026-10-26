@@ -18,14 +18,12 @@ public class SectorConfigurationRequest {
     @NotNull(message = "Event type cannot be null")
     private SectorType sectorType;
 
-    /** Required for SEATED sectors, ignored for STANDING sectors. */
     private List<Long> seatsIds;
 
     @NotNull(message = "Price cannot be null")
     @Positive(message = "Price must be greater than zero")
     private BigDecimal price;
 
-    /** Required for STANDING sectors, ignored for SEATED sectors (derived from seats). */
     @Positive(message = "Total capacity must be greater than zero")
     private Integer totalCapacity;
 }

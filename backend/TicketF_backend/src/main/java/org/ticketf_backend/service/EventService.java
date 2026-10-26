@@ -32,7 +32,6 @@ public class EventService {
     private final ArtistRepository artistRepository;
     private final OrganizerRepository organizerRepository;
     private final LocationRepository locationRepository;
-    private final EventSeatRepository eventSeatRepository;
     private final EventArtistRepository eventArtistRepository;
     private final EventSectorRepository eventSectorRepository;
 

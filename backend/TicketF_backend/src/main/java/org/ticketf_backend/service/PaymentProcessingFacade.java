@@ -54,6 +54,8 @@ public class PaymentProcessingFacade {
                 }
                 keysToDelete.add("lock:event:" + eventId + ":seat:" + eventSeat.getSeat().getSeatId());
                 eventSeat.setStatus(EventSeatStatus.SOLD);
+                EventSector eventSector = eventSeat.getEventSector();
+                eventSector.setAvailableTickets(eventSector.getAvailableTickets() - 1);
                 Long seatId = eventSeat.getSeat().getSeatId();
                 tickets.add(ticketService.createTicket(userId, orderId, eventSeat.getId()));
                 publisher.publishEvent(new SeatLockedEvent(eventId, seatId));
