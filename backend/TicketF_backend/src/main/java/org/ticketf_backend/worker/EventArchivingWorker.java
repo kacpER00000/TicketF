@@ -7,9 +7,12 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.ticketf_backend.model.Event;
+import org.ticketf_backend.model.EventSector;
 import org.ticketf_backend.repository.EventRepository;
+import org.ticketf_backend.status.SectorType;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -41,6 +44,15 @@ public class EventArchivingWorker {
                 .toArray();
 
         redisTemplate.opsForZSet().remove("ranking:events", oldEventIds);
+
+        List<String> availableTicketsKeysToDelete = oldEvents.stream().flatMap(e ->
+            e.getEventSectors().stream().filter( es ->
+                es.getSectorType().equals(SectorType.STANDING)
+            ).map( es ->  "event:" + es.getEvent().getEventId() + ":eventSectorId:" + es.getEventSectorId() + ":availableTickets")
+        ).toList();
+
+        redisTemplate.delete(availableTicketsKeysToDelete);
+
         int archived = eventRepository.archiveOldEvents(threshold);
         log.info("Finished. Archived {} events.", archived);
     }

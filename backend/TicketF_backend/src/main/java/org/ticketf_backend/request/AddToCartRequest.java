@@ -11,6 +11,7 @@ public class AddToCartRequest {
     @NotNull(message = "Event ID cannot be null")
     private Long eventId;
 
-    @NotEmpty(message = "Event seat IDs cannot be null or empty")
+    private List<AddToCartStanding> standings;
+
     private List<Long> eventSeatsIds;
 }

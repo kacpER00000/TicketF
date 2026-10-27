@@ -7,16 +7,19 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.ticketf_backend.event.SeatLockedEvent;
 import org.ticketf_backend.model.*;
 import org.ticketf_backend.repository.EventRepository;
+import org.ticketf_backend.repository.EventSectorRepository;
 import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.status.EventSeatStatus;
 import org.ticketf_backend.status.EventStatus;
 import org.ticketf_backend.status.OrderStatus;
 import org.ticketf_backend.status.PaymentStatus;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -39,10 +42,16 @@ public class PaymentProcessingFacadeTest {
     private EventRepository eventRepository;
 
     @Mock
+    private EventSectorRepository eventSectorRepository;
+
+    @Mock
     private TicketService ticketService;
 
     @Mock
     private StringRedisTemplate redisTemplate;
+
+    @Mock
+    private ValueOperations<String, String> valueOperations;
 
     @Mock
     private ApplicationEventPublisher publisher;
@@ -58,6 +67,7 @@ public class PaymentProcessingFacadeTest {
         Long eventId = 1L;
         Long eventSeatId = 100L;
         Long seatId = 10L;
+        Long eventSectorId = 50L;
 
         Event event = new Event();
         event.setEventId(eventId);
@@ -66,28 +76,38 @@ public class PaymentProcessingFacadeTest {
         Seat seat = new Seat();
         seat.setSeatId(seatId);
 
+        EventSector eventSector = new EventSector();
+        eventSector.setEventSectorId(eventSectorId);
+        eventSector.setPrice(BigDecimal.valueOf(100));
+
         EventSeat eventSeat = new EventSeat();
         eventSeat.setId(eventSeatId);
         eventSeat.setSeat(seat);
+        eventSeat.setEventSector(eventSector);
         eventSeat.setStatus(EventSeatStatus.FREE);
-        eventSeat.setEvent(event);
 
         Order order = new Order();
         order.setOrderId(orderId);
         order.setStatus(OrderStatus.PENDING);
-        OrderItem orderItem = new OrderItem(order, eventSeat);
+        OrderItem orderItem = new OrderItem(order, eventSector, eventSeat, BigDecimal.valueOf(100));
         ReflectionTestUtils.setField(order, "orderItems", List.of(orderItem));
 
         Ticket ticket = new Ticket();
 
+        String availableTicketsKey = "event:" + eventId + ":eventSectorId:" + eventSectorId + ":availableTickets";
+
         when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.of(order));
         when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
         when(ticketService.createTicket(userId, orderId, eventSeatId)).thenReturn(ticket);
+        when(redisTemplate.hasKey(availableTicketsKey)).thenReturn(true);
+        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.get(availableTicketsKey)).thenReturn("99");
 
         paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, eventId);
 
         assertEquals(EventSeatStatus.SOLD, eventSeat.getStatus());
         assertEquals(OrderStatus.PAID, order.getStatus());
+        assertEquals(99, eventSector.getAvailableTickets());
         verify(paymentService, times(1)).changePaymentStatus(paymentId, PaymentStatus.PAID);
         verify(publisher, times(1)).publishEvent(any(SeatLockedEvent.class));
     }
@@ -158,13 +178,17 @@ public class PaymentProcessingFacadeTest {
         event.setEventId(eventId);
         event.setEventStatus(EventStatus.PUBLISHED);
 
+        EventSector eventSector = new EventSector();
+        eventSector.setEventSectorId(50L);
+
         EventSeat eventSeat = new EventSeat();
         eventSeat.setId(eventSeatId);
+        eventSeat.setEventSector(eventSector);
         eventSeat.setStatus(EventSeatStatus.UNAVAILABLE);
 
         Order order = new Order();
         order.setOrderId(orderId);
-        OrderItem orderItem = new OrderItem(order, eventSeat);
+        OrderItem orderItem = new OrderItem(order, eventSector, eventSeat, BigDecimal.valueOf(100));
         ReflectionTestUtils.setField(order, "orderItems", List.of(orderItem));
 
         when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.of(order));

@@ -14,15 +14,9 @@ import org.ticketf_backend.event.OrderCreatedEvent;
 import org.ticketf_backend.event.OrderExpiredEvent;
 import org.ticketf_backend.event.PaymentCancelledEvent;
 import org.ticketf_backend.mapper.DTOMapper;
-import org.ticketf_backend.model.EventSeat;
-import org.ticketf_backend.model.Order;
-import org.ticketf_backend.model.OrderItem;
-import org.ticketf_backend.model.User;
+import org.ticketf_backend.model.*;
 import org.ticketf_backend.redis.CartRedisModel;
-import org.ticketf_backend.repository.EventSeatRepository;
-import org.ticketf_backend.repository.OrderItemRepository;
-import org.ticketf_backend.repository.OrderRepository;
-import org.ticketf_backend.repository.UserRepository;
+import org.ticketf_backend.repository.*;
 import org.ticketf_backend.status.OrderStatus;
 
 import java.math.BigDecimal;
@@ -36,9 +30,11 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class OrderService {
     private final OrderRepository orderRepository;
+    private final EventRepository eventRepository;
     private final OrderItemRepository orderItemRepository;
     private final EventSeatRepository eventSeatRepository;
     private final UserRepository userRepository;
+    private final EventSectorRepository eventSectorRepository;
     private final ObjectMapper objectMapper;
     private final StringRedisTemplate stringRedisTemplate;
     private final ApplicationEventPublisher publisher;
@@ -85,23 +81,28 @@ public class OrderService {
         }
         BigDecimal totalAmount = cart.getTemporaryTotalAmount();
         User loggedUser = getUserEntity(loggedUserId);
-        Order order = new Order();
-        order.setUser(loggedUser);
-        order.setTotalAmount(totalAmount);
-        order.setStatus(OrderStatus.PENDING);
-        loggedUser.addOrder(order);
+        Event event = getEventEntity(cart.getEventId());
+        Order order = new Order(UUID.fromString(cart.getCartId()),event,loggedUser, totalAmount);
         Order savedOrder = orderRepository.save(order);
         List<Long> eventSeatIds = cart.getEventSeatIds();
         List<EventSeat> eventSeats = eventSeatRepository.findAllById(eventSeatIds);
         List<OrderItem> orderItems = new ArrayList<>();
         for(EventSeat eventSeat : eventSeats){
+            EventSector eventSector = eventSeat.getEventSector();
             orderItems.add(
-                    new OrderItem(order, eventSeat)
+                    new OrderItem(order, eventSector, eventSeat, eventSector.getPrice())
+            );
+        }
+        List<Long> eventSectorIds = cart.getEventSectorIds();
+        List<EventSector> eventSectors = eventSectorRepository.findAllById(eventSectorIds);
+        for(EventSector eventSector : eventSectors){
+            orderItems.add(
+                    new OrderItem(order,eventSector, eventSector.getPrice())
             );
         }
         orderItemRepository.saveAll(orderItems);
         log.info("Order created successfully with ID: {}, amount: {}", savedOrder.getOrderId(), totalAmount);
-        publisher.publishEvent(new OrderCreatedEvent(savedOrder.getOrderId(), loggedUserId, cart.getEventId(), cart.getItems()));
+        publisher.publishEvent(new OrderCreatedEvent(savedOrder.getOrderId(), loggedUserId, cart.getEventId(), cart.getSeatedItems()));
         return new CreateOrderDTO(savedOrder.getOrderId());
     }
     
@@ -128,14 +129,20 @@ public class OrderService {
             return;
         }
         UUID orderId = order.getOrderId();
+        Long eventId = order.getEvent().getEventId();
         order.setStatus(OrderStatus.CANCELLED);
         List<EventSeat> eventSeats = order.getOrderItems().stream().map(OrderItem::getEventSeat).toList();
-        publisher.publishEvent(new OrderExpiredEvent(orderId, eventSeats));
+        List<EventSector> eventSectors = order.getOrderItems().stream().map(OrderItem::getEventSector).toList();
+        publisher.publishEvent(new OrderExpiredEvent(orderId, eventId,eventSeats, eventSectors));
         publisher.publishEvent(new PaymentCancelledEvent(orderId));
     }
 
     private User getUserEntity(UUID loggedUserId){
-        return userRepository.findById(loggedUserId).orElseThrow(() -> new NoSuchElementException("User with this id don't exist"));
+        return userRepository.findById(loggedUserId).orElseThrow(() -> new NoSuchElementException("User with this id doesn't exists."));
+    }
+
+    private Event getEventEntity(Long eventId){
+        return eventRepository.findById(eventId).orElseThrow(() -> new NoSuchElementException("Event with this id doesn't exists."));
     }
 
 }

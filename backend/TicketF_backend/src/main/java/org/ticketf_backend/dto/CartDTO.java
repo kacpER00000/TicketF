@@ -13,5 +13,6 @@ import java.util.List;
 public class CartDTO {
     private EventSummaryDTO event;
     private List<SeatSummaryDTO> seats;
+    private List<CartStandingItemDTO> standings;
     private BigDecimal totalAmount;
 }

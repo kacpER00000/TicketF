@@ -9,16 +9,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.ticketf_backend.event.SeatLockedEvent;
 import org.ticketf_backend.model.*;
 import org.ticketf_backend.repository.EventRepository;
+import org.ticketf_backend.repository.EventSectorRepository;
 import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.status.EventSeatStatus;
 import org.ticketf_backend.status.EventStatus;
 import org.ticketf_backend.status.OrderStatus;
 import org.ticketf_backend.status.PaymentStatus;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.UUID;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -27,6 +25,7 @@ public class PaymentProcessingFacade {
     private final PaymentService paymentService;
     private final OrderRepository orderRepository;
     private final EventRepository eventRepository;
+    private final EventSectorRepository eventSectorRepository;
     private final TicketService ticketService;
     private final StringRedisTemplate redisTemplate;
     private final ApplicationEventPublisher publisher;
@@ -53,13 +52,26 @@ public class PaymentProcessingFacade {
                     log.error("Seat {} is UNAVAILABLE during ticket generation for orderId: {}", eventSeat.getId(), orderId);
                     throw new IllegalStateException("Some items in your cart have been withdrawn from sale.");
                 }
-                keysToDelete.add("lock:event:" + eventSeat.getEvent().getEventId() + ":seat:" + eventSeat.getSeat().getSeatId());
+                keysToDelete.add("lock:event:" + eventId + ":seat:" + eventSeat.getSeat().getSeatId());
                 eventSeat.setStatus(EventSeatStatus.SOLD);
+                EventSector eventSector = eventSeat.getEventSector();
+                eventSector.setAvailableTickets(eventSector.getAvailableTickets() - 1);
                 Long seatId = eventSeat.getSeat().getSeatId();
                 tickets.add(ticketService.createTicket(userId, orderId, eventSeat.getId()));
                 publisher.publishEvent(new SeatLockedEvent(eventId, seatId));
             }
             redisTemplate.delete(keysToDelete);
+            List<EventSector> eventSectors = order.getOrderItems().stream().map(OrderItem::getEventSector).toList();
+            for (EventSector eventSector : eventSectors) {
+                Long eventSectorId = eventSector.getEventSectorId();
+                String availableTicketsKey = "event:" + eventId + ":eventSectorId:" + eventSectorId + ":availableTickets";
+                if(!redisTemplate.hasKey(availableTicketsKey)){
+                    log.warn("No number of available tickets for event sector {}", eventSectorId);
+                    throw new IllegalStateException("No number of available tickets for event sector: " + eventSector.getEventSectorId());
+                }
+                Integer currentAvailableTickets = Integer.parseInt(Objects.requireNonNull(redisTemplate.opsForValue().get(availableTicketsKey)));
+                eventSector.setAvailableTickets(currentAvailableTickets);
+            }
         }
         String orderKey = "order:" + orderId;
         redisTemplate.delete(orderKey);

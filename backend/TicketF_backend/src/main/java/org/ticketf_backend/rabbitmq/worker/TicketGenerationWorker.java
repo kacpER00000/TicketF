@@ -4,22 +4,17 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.ticketf_backend.config.RabbitMQConfig;
-import org.ticketf_backend.dto.UserDTO;
 import org.ticketf_backend.model.*;
 import org.ticketf_backend.rabbitmq.message.PaymentMessage;
 import org.ticketf_backend.rabbitmq.publisher.EmailEventPublisher;
-import org.ticketf_backend.redis.CartItemRedisModel;
-import org.ticketf_backend.redis.CartRedisModel;
 import org.ticketf_backend.repository.EventRepository;
 import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.service.*;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 

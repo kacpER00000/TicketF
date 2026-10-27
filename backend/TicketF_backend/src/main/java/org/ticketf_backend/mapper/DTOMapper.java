@@ -136,8 +136,6 @@ public final class DTOMapper {
         return new EventSeatDTO(
                 eventSeat.getId(),
                 dynamicStatus,
-                eventSeat.getPrice(),
-                seat != null ? seat.getSector() : null,
                 seat != null ? seat.getRowNumber() : null,
                 seat != null ? seat.getSeatNumber() : null
         );
@@ -222,6 +220,53 @@ public final class DTOMapper {
         );
     }
 
+    public static EventSectorDTO toEventSectorDTO(EventSector eventSector, List<EventSeatDTO> seats) {
+        if (eventSector == null) {
+            return null;
+        }
+        return new EventSectorDTO(
+                eventSector.getEventSectorId(),
+                eventSector.getSector().getName(),
+                eventSector.getPrice(),
+                eventSector.getSectorType(),
+                eventSector.getTotalCapacity(),
+                eventSector.getAvailableTickets(),
+                seats
+        );
+    }
+
+    public static EventSectorDTO toEventSectorDTO(EventSector eventSector) {
+        if (eventSector == null) {
+            return null;
+        }
+        return new EventSectorDTO(
+                eventSector.getEventSectorId(),
+                eventSector.getSector().getName(),
+                eventSector.getPrice(),
+                eventSector.getSectorType(),
+                eventSector.getTotalCapacity(),
+                eventSector.getAvailableTickets(),
+                eventSector.getEventSeats() != null
+                        ? eventSector.getEventSeats().stream().map(es -> DTOMapper.toEventSeatDTO(es, EventSeatStatus.FREE)).toList()
+                        : Collections.emptyList()
+        );
+    }
+
+    public static EventSectorSummaryDTO toEventSectorSummaryDTO(EventSector eventSector) {
+        if (eventSector == null) {
+            return null;
+        }
+        return new EventSectorSummaryDTO(
+                eventSector.getEventSectorId(),
+                eventSector.getSector().getName(),
+                eventSector.getPrice(),
+                eventSector.getSectorType(),
+                eventSector.getTotalCapacity(),
+                eventSector.getAvailableTickets()
+        );
+    }
+
+
     public static SeatDTO toSeatDTO(Seat seat) {
         if (seat == null) {
             return null;
@@ -229,7 +274,7 @@ public final class DTOMapper {
         return new SeatDTO(
                 seat.getSeatId(),
                 toLocationSummaryDTO(seat.getLocation()),
-                seat.getSector(),
+                seat.getSector().getName(),
                 seat.getRowNumber(),
                 seat.getSeatNumber()
         );
@@ -242,23 +287,9 @@ public final class DTOMapper {
         Seat seat = eventSeat.getSeat();
         return new SeatSummaryDTO(
                 seat != null ? seat.getSeatId() : null,
-                seat != null ? seat.getSector() : null,
                 seat != null ? seat.getRowNumber() : null,
                 seat != null ? seat.getSeatNumber() : null,
-                eventSeat.getPrice()
-        );
-    }
-
-    public static SeatSummaryDTO toSeatSummaryDTO(Seat seat, BigDecimal price) {
-        if (seat == null) {
-            return null;
-        }
-        return new SeatSummaryDTO(
-                seat.getSeatId(),
-                seat.getSector(),
-                seat.getRowNumber(),
-                seat.getSeatNumber(),
-                price
+                DTOMapper.toEventSectorSummaryDTO(eventSeat.getEventSector())
         );
     }
 
@@ -287,7 +318,7 @@ public final class DTOMapper {
         );
     }
 
-    public static CartDTO toCartDTO(Event event, List<EventSeat> eventSeats) {
+    public static CartDTO toCartDTO(Event event, List<EventSeat> eventSeats, List<EventSector> eventSectors) {
         CartDTO cartDTO = new CartDTO();
         cartDTO.setEvent(toEventSummaryDTO(event));
 
@@ -296,7 +327,7 @@ public final class DTOMapper {
 
         if (eventSeats != null) {
             for (EventSeat eventSeat : eventSeats) {
-                BigDecimal price = eventSeat.getPrice();
+                BigDecimal price = eventSeat.getEventSector().getPrice();
                 if (price != null) {
                     totalPrice = totalPrice.add(price);
                 }
@@ -304,7 +335,19 @@ public final class DTOMapper {
             }
         }
 
+        List<CartStandingItemDTO> standings = new ArrayList<>();
+        if(eventSectors != null) {
+            for (EventSector eventSector : eventSectors) {
+                BigDecimal price = eventSector.getPrice();
+                totalPrice = totalPrice.add(price);
+                standings.add(
+                        new CartStandingItemDTO(eventSector.getEventSectorId(), eventSector.getSector().getName(), price)
+                );
+            }
+        }
+
         cartDTO.setSeats(seats);
+        cartDTO.setStandings(standings);
         cartDTO.setTotalAmount(totalPrice);
         return cartDTO;
     }

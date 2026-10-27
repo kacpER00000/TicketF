@@ -10,6 +10,7 @@ import org.ticketf_backend.dto.SeatDTO;
 import org.ticketf_backend.model.City;
 import org.ticketf_backend.model.Location;
 import org.ticketf_backend.model.Seat;
+import org.ticketf_backend.model.Sector;
 import org.ticketf_backend.repository.LocationRepository;
 import org.ticketf_backend.repository.SeatRepository;
 import org.ticketf_backend.request.AddSeatsRequest;
@@ -43,6 +44,12 @@ public class SeatServiceTest {
         return location;
     }
 
+    private Sector createMockSector(String name) {
+        Sector sector = new Sector();
+        sector.setName(name);
+        return sector;
+    }
+
     @Test
     public void shouldGetSeatsByLocationOnly() {
         Long locationId = 1L;
@@ -51,7 +58,7 @@ public class SeatServiceTest {
         Seat seat1 = new Seat();
         seat1.setSeatId(10L);
         seat1.setLocation(location);
-        seat1.setSector("A");
+        seat1.setSector(createMockSector("A"));
         seat1.setRowNumber(1);
         seat1.setSeatNumber(1);
 
@@ -74,7 +81,7 @@ public class SeatServiceTest {
         Seat seat1 = new Seat();
         seat1.setSeatId(10L);
         seat1.setLocation(location);
-        seat1.setSector(sector);
+        seat1.setSector(createMockSector(sector));
 
         when(locationRepository.existsById(locationId)).thenReturn(true);
         when(seatRepository.findByLocation_LocationIdAndSector(locationId, sector)).thenReturn(List.of(seat1));
@@ -95,7 +102,7 @@ public class SeatServiceTest {
         Seat seat1 = new Seat();
         seat1.setSeatId(10L);
         seat1.setLocation(location);
-        seat1.setSector(sector);
+        seat1.setSector(createMockSector(sector));
         seat1.setRowNumber(rowNumber);
 
         when(locationRepository.existsById(locationId)).thenReturn(true);
@@ -123,7 +130,7 @@ public class SeatServiceTest {
         Seat seat = new Seat();
         seat.setSeatId(seatId);
         seat.setLocation(location);
-        seat.setSector("B");
+        seat.setSector(createMockSector("B"));
 
         when(seatRepository.findById(seatId)).thenReturn(Optional.of(seat));
 
@@ -151,14 +158,14 @@ public class SeatServiceTest {
         Seat savedSeat1 = new Seat();
         savedSeat1.setSeatId(10L);
         savedSeat1.setLocation(location);
-        savedSeat1.setSector("A");
+        savedSeat1.setSector(createMockSector("A"));
         savedSeat1.setRowNumber(1);
         savedSeat1.setSeatNumber(1);
 
         Seat savedSeat2 = new Seat();
         savedSeat2.setSeatId(11L);
         savedSeat2.setLocation(location);
-        savedSeat2.setSector("A");
+        savedSeat2.setSector(createMockSector("A"));
         savedSeat2.setRowNumber(1);
         savedSeat2.setSeatNumber(2);
 

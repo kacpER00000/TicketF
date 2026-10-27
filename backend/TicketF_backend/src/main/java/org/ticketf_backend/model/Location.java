@@ -32,10 +32,15 @@ public class Location {
     @Getter
     private List<Event> events;
 
+//    @OneToMany(mappedBy = "location", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+//    @JsonIgnore
+//    @Getter
+//    private List<Seat> seats;
+
     @OneToMany(mappedBy = "location", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JsonIgnore
     @Getter
-    private List<Seat> seats;
+    private List<Sector> sectors;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="city_id")
@@ -73,15 +78,5 @@ public class Location {
     public void removeEvent(Event event) {
         this.events.remove(event);
         event.setLocation(null);
-    }
-
-    public void addSeat(Seat seat) {
-        this.seats.add(seat);
-        seat.setLocation(this);
-    }
-
-    public void removeSeat(Seat seat) {
-        this.seats.remove(seat);
-        seat.setLocation(null);
     }
 }

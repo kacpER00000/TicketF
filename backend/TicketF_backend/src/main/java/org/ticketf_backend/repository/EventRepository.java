@@ -69,6 +69,6 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @Query("UPDATE Event e SET e.eventStatus = 'ARCHIVED' WHERE e.endDate < :thresholdDate AND e.eventStatus = 'PUBLISHED'")
     int archiveOldEvents(@Param("thresholdDate") LocalDateTime thresholdDate);
 
-    @EntityGraph(attributePaths = {"location.city"})
+    @EntityGraph(attributePaths = {"location.city", "eventSectors"})
     List<Event> findByEndDateBefore(LocalDateTime endDateAfter);
 }

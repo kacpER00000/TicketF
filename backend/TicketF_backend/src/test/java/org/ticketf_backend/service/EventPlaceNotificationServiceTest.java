@@ -15,13 +15,13 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
-public class SeatNotificationServiceTest {
+public class EventPlaceNotificationServiceTest {
 
     @Mock
     private SimpMessagingTemplate messagingTemplate;
 
     @InjectMocks
-    private SeatNotificationService seatNotificationService;
+    private EventPlaceNotificationService eventPlaceNotificationService;
 
     @Test
     public void shouldHandleSeatLockedEvent() {
@@ -29,7 +29,7 @@ public class SeatNotificationServiceTest {
         Long seatId = 10L;
         SeatLockedEvent event = new SeatLockedEvent(eventId, seatId);
 
-        seatNotificationService.handleSeatLocked(event);
+        eventPlaceNotificationService.handleSeatLocked(event);
 
         verify(messagingTemplate).convertAndSend(
                 eq("/topic/event.1"),
@@ -43,7 +43,7 @@ public class SeatNotificationServiceTest {
         Long seatId = 10L;
         SeatUnlockedEvent event = new SeatUnlockedEvent(eventId, seatId);
 
-        seatNotificationService.handleSeatUnlocked(event);
+        eventPlaceNotificationService.handleSeatUnlocked(event);
 
         verify(messagingTemplate).convertAndSend(
                 eq("/topic/event.1"),

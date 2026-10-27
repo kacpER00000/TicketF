@@ -9,10 +9,10 @@ import java.util.Optional;
 
 public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
     @Override
-    @EntityGraph(attributePaths = {"order","eventSeat"})
+    @EntityGraph(attributePaths = {"order","eventSeat","eventSector"})
     List<OrderItem> findAllById(Iterable<Long> ids);
 
     @Override
-    @EntityGraph(attributePaths = {"order","eventSeat"})
+    @EntityGraph(attributePaths = {"order","eventSeat","eventSector"})
     Optional<OrderItem> findById(Long id);
 }

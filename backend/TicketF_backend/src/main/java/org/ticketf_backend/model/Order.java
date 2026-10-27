@@ -22,6 +22,18 @@ public class Order {
     @Setter
     @Getter
     private UUID orderId;
+    @Column(name="cart_id")
+    @Setter
+    @Getter
+    private UUID cartId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name="event_id")
+    @JsonIgnore
+    @Setter
+    @Getter
+    private Event event;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="user_id")
     @JsonIgnore
@@ -57,6 +69,13 @@ public class Order {
     @JsonIgnore
     @Getter
     private List<OrderItem> orderItems;
+
+    public Order(UUID cartId, Event event, User user, BigDecimal totalAmount) {
+        this.cartId = cartId;
+        this.event = event;
+        this.user = user;
+        this.totalAmount = totalAmount;
+    }
 
     public void addPayment(Payment payment) {
         this.payments.add(payment);

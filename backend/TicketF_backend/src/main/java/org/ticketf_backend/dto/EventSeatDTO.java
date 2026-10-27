@@ -12,8 +12,6 @@ import java.math.BigDecimal;
 public class EventSeatDTO {
     private Long eventSeatId;
     private EventSeatStatus status;
-    private BigDecimal price;
-    private String sector;
     private Integer rowNumber;
     private Integer seatNumber;
 }

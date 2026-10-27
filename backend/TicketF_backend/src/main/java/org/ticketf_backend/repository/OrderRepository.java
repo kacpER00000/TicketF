@@ -13,16 +13,18 @@ import java.util.UUID;
 
 @Repository
 public interface OrderRepository extends JpaRepository<Order, UUID> {
-    @Query("SELECT o FROM Order o LEFT JOIN FETCH o.orderItems oi LEFT JOIN FETCH oi.eventSeat WHERE o.orderId = :id")
+    @Query("SELECT o FROM Order o LEFT JOIN FETCH o.orderItems oi LEFT JOIN FETCH oi.eventSeat es LEFT JOIN FETCH es.seat LEFT JOIN FETCH es.eventSector LEFT JOIN FETCH oi.eventSector WHERE o.orderId = :id")
     Optional<Order> findByIdWithItems(@Param("id") UUID id);
 
-    @Query("SELECT o FROM Order o LEFT JOIN FETCH o.user LEFT JOIN FETCH o.orderItems oi LEFT JOIN FETCH oi.eventSeat WHERE o.orderId = :id")
+    @Query("SELECT o FROM Order o LEFT JOIN FETCH o.user LEFT JOIN FETCH o.event LEFT JOIN FETCH o.orderItems oi LEFT JOIN FETCH oi.eventSeat es LEFT JOIN FETCH es.seat LEFT JOIN FETCH es.eventSector LEFT JOIN FETCH oi.eventSector WHERE o.orderId = :id")
     Optional<Order> findByIdWithItemsAndUser(@Param("id") UUID id);
 
+    Optional<Order> findByCartId(UUID cartId);
+
     @Override
-    @EntityGraph(attributePaths = {"orderItems.eventSeat.seat", "user"})
+    @EntityGraph(attributePaths = {"orderItems.eventSeat.seat", "orderItems.eventSeat.eventSector.sector", "orderItems.eventSector.sector", "user"})
     Optional<Order> findById(UUID uuid);
 
-    @EntityGraph(attributePaths = {"orderItems.eventSeat.seat", "user"})
+    @EntityGraph(attributePaths = {"orderItems.eventSeat.seat", "orderItems.eventSeat.eventSector.sector", "orderItems.eventSector.sector", "user"})
     List<Order> findByUser_UserId(UUID userId);
 }

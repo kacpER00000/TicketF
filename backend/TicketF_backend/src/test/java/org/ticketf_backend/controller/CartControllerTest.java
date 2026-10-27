@@ -13,6 +13,7 @@ import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.ticketf_backend.config.CustomAuthenticationEntryPoint;
+import org.ticketf_backend.config.HttpCookieOAuth2AuthorizationRequestRepository;
 import org.ticketf_backend.config.OAuth2SuccessHandler;
 import org.ticketf_backend.config.SecurityConfig;
 import org.ticketf_backend.details.CustomUserDetails;
@@ -62,6 +63,9 @@ public class CartControllerTest {
 
     @MockitoBean
     private OAuth2SuccessHandler oAuth2SuccessHandler;
+
+    @MockitoBean
+    private HttpCookieOAuth2AuthorizationRequestRepository cookieAuthorizationRepository;
 
     @MockitoBean
     private CustomAuthenticationEntryPoint authenticationEntryPoint;
@@ -129,5 +133,21 @@ public class CartControllerTest {
                 .andExpect(status().isNoContent());
 
         verify(cartService, times(1)).removeSeat(eventId, eventSeatId, userId);
+    }
+
+    @Test
+    public void shouldDeleteStandingFromCart() throws Exception {
+        Long eventId = 1L;
+        Long eventSectorId = 5L;
+
+        doNothing().when(cartService).removeStanding(eventId, eventSectorId, userId);
+
+        mockMvc.perform(delete("/api/cart/standing")
+                        .param("eventId", eventId.toString())
+                        .param("eventSectorId", eventSectorId.toString())
+                        .with(user(mockUserDetails)))
+                .andExpect(status().isNoContent());
+
+        verify(cartService, times(1)).removeStanding(eventId, eventSectorId, userId);
     }
 }

@@ -78,7 +78,7 @@ public class SeatService {
         for (Integer seatNumber : request.getSeatNumbers()) {
             Seat seat = new Seat();
             seat.setLocation(location);
-            seat.setSector(request.getSector());
+//            seat.setSector(request.getSector());
             seat.setRowNumber(request.getRowNumber());
             seat.setSeatNumber(seatNumber);
 

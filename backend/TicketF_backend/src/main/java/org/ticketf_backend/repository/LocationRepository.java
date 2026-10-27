@@ -22,7 +22,7 @@ public interface LocationRepository extends JpaRepository<Location, Long> {
     Page<Location> findAll(Pageable pageable);
 
     @Override
-    @EntityGraph(attributePaths = {"seats","city"})
+    @EntityGraph(attributePaths = {"sectors","city"})
     Optional<Location> findById(Long locationId);
 
     @Query("SELECT DISTINCT l FROM Location l LEFT JOIN FETCH l.events WHERE l.city.cityId = :cityId")

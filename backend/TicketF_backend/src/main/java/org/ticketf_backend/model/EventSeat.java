@@ -20,11 +20,11 @@ public class EventSeat {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name="event_id")
+    @JoinColumn(name="event_sector_id")
     @JsonIgnore
     @Setter
     @Getter
-    private Event event;
+    private EventSector eventSector;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="seat_id")
@@ -39,11 +39,6 @@ public class EventSeat {
     @Getter
     private EventSeatStatus status = EventSeatStatus.FREE;
 
-    @Column(name="price")
-    @Setter
-    @Getter
-    private BigDecimal price;
-
     @OneToMany(mappedBy = "eventSeat", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JsonIgnore
     @Getter
@@ -54,10 +49,9 @@ public class EventSeat {
     @Getter
     private List<OrderItem> orderItems;
 
-    EventSeat(Event event, Seat seat, BigDecimal price) {
-        this.event = event;
+    public EventSeat(EventSector eventSector, Seat seat) {
+        this.eventSector = eventSector;
         this.seat = seat;
-        this.price = price;
     }
 
     public void addTicket(Ticket ticket) {

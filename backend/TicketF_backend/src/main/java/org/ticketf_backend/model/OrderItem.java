@@ -20,20 +20,34 @@ public class OrderItem {
     private Long orderItemId;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "order_id")
+    @JoinColumn(name = "order_id", nullable = false)
     @JsonIgnore
     private Order order;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "event_sector_id", nullable = false)
+    @JsonIgnore
+    private EventSector eventSector;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "event_seat_id")
     @JsonIgnore
     private EventSeat eventSeat;
 
-    public OrderItem(Order order, EventSeat eventSeat) {
+    @Column(name = "purchase_price", nullable = false)
+    private BigDecimal purchasePrice;
+
+    public OrderItem(Order order, EventSector eventSector, EventSeat eventSeat, BigDecimal purchasePrice) {
         this.order = order;
+        this.eventSector = eventSector;
         this.eventSeat = eventSeat;
+        this.purchasePrice = purchasePrice;
     }
 
-//    private BigDecimal purchasePrice;
-
+    public OrderItem(Order order, EventSector eventSector, BigDecimal purchasePrice) {
+        this.order = order;
+        this.eventSector = eventSector;
+        this.eventSeat = null;
+        this.purchasePrice = purchasePrice;
+    }
 }
