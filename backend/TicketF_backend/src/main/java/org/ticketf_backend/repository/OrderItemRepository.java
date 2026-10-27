@@ -13,6 +13,6 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
     List<OrderItem> findAllById(Iterable<Long> ids);
 
     @Override
-    @EntityGraph(attributePaths = {"order","eventSeat"})
+    @EntityGraph(attributePaths = {"order","eventSeat","eventSector"})
     Optional<OrderItem> findById(Long id);
 }

@@ -10,12 +10,17 @@ import org.ticketf_backend.model.EventSeat;
 import org.ticketf_backend.status.EventSeatStatus;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface EventSeatRepository extends JpaRepository<EventSeat, Long> {
     @Override
-    @EntityGraph(attributePaths = {"seat","eventSector"})
+    @EntityGraph(attributePaths = {"seat", "eventSector.sector"})
     List<EventSeat> findAllById(Iterable<Long> ids);
+
+    @Override
+    @EntityGraph(attributePaths = {"seat", "eventSector.sector"})
+    Optional<EventSeat> findById(Long id);
 
     @Modifying
     @Query("UPDATE EventSeat SET status = 'UNAVAILABLE' WHERE id in :ids")
