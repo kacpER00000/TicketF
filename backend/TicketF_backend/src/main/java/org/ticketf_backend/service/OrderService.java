@@ -90,7 +90,7 @@ public class OrderService {
         for(EventSeat eventSeat : eventSeats){
             EventSector eventSector = eventSeat.getEventSector();
             orderItems.add(
-                    new OrderItem(order, eventSector, eventSeat, eventSector.getPrice())
+                    new OrderItem(order, eventSeat, eventSector.getPrice())
             );
         }
         List<Long> eventSectorIds = cart.getEventSectorIds();
