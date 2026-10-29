@@ -25,7 +25,7 @@ public class OrderItem {
     private Order order;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "event_sector_id", nullable = false)
+    @JoinColumn(name = "event_sector_id")
     @JsonIgnore
     private EventSector eventSector;
 
@@ -37,9 +37,8 @@ public class OrderItem {
     @Column(name = "purchase_price", nullable = false)
     private BigDecimal purchasePrice;
 
-    public OrderItem(Order order, EventSector eventSector, EventSeat eventSeat, BigDecimal purchasePrice) {
+    public OrderItem(Order order, EventSeat eventSeat, BigDecimal purchasePrice) {
         this.order = order;
-        this.eventSector = eventSector;
         this.eventSeat = eventSeat;
         this.purchasePrice = purchasePrice;
     }

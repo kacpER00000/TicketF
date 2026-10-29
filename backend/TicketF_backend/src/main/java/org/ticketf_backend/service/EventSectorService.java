@@ -123,7 +123,8 @@ public class EventSectorService {
             newEventSectors.add(eventSector);
         }
         List<EventSector> savedSectors = eventSectorRepository.saveAll(newEventSectors);
-        for(EventSector savedSector : savedSectors) {
+        List<EventSector> savedSectorsStanding = savedSectors.stream().filter(es -> es.getSectorType().equals(SectorType.STANDING)).toList();
+        for(EventSector savedSector : savedSectorsStanding) {
             String availableTicketsKey = "event:" + eventId + ":eventSectorId:" + savedSector.getEventSectorId() + ":availableTickets";
             redisTemplate.opsForValue().set(availableTicketsKey, savedSector.getAvailableTickets());
         }

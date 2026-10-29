@@ -116,10 +116,8 @@ public class CartService {
         try{
             String cartSeatedItemsJson = objectMapper.writeValueAsString(cartSeatedItems);
             String cartStandingItemsJson = objectMapper.writeValueAsString(cartStandingItems);
-            cartId = stringRedisTemplate.execute(
+            cartId = executeCartScript(
                     addToCartScript,
-                    RedisSerializer.string(),
-                    RedisSerializer.string(),
                     List.of(cartKey, cartId),
                     cartSeatedItemsJson,
                     cartStandingItemsJson,
@@ -128,7 +126,7 @@ public class CartService {
                     loggedUserId.toString()
             );
             for (EventSeat eventSeat : seats) {
-                publisher.publishEvent(new SeatLockedEvent(eventId, eventSeat.getSeat().getSeatId()));
+                publisher.publishEvent(new SeatLockedEvent(eventId, eventSeat.getId()));
             }
             for(CartStandingItemRedisModel cartStandingItem : cartStandingItems){
                 String currentAvailableTicketsKey = "event:" + event.getEventId() + ":eventSectorId:" + cartStandingItem.getEventSectorId() + ":availableTickets";
@@ -142,8 +140,9 @@ public class CartService {
             }
             log.info("Successfully updated cart for user: {}", loggedUserId);
         } catch (Exception e) {
-            log.warn("Redis Lua add to cart script rejected the transaction: {}", e.getMessage());
-            throw new IllegalStateException(e.getMessage());
+            String message = org.springframework.core.NestedExceptionUtils.getMostSpecificCause(e).getMessage();
+            log.warn("Redis Lua add to cart script rejected the transaction: {}", message);
+            throw new IllegalStateException(message, e);
         }
     }
 
@@ -156,7 +155,7 @@ public class CartService {
         BigDecimal price = eventSeat.getEventSector().getPrice();
         executeCartScript(
                 removeSeatFromCartScript,
-                getCartKey(loggedUserId),
+                List.of(getCartKey(loggedUserId)),
                 eventSeatId.toString(),
                 seatId.toString(),
                 price.toString(),
@@ -173,7 +172,7 @@ public class CartService {
 
         String availableTickets = executeCartScript(
                 removeStandingFromCartScript,
-                getCartKey(loggedUserId),
+                List.of(getCartKey(loggedUserId)),
                 eventSectorId.toString(),
                 eventSector.getPrice().toString(),
                 eventId.toString()
@@ -181,18 +180,19 @@ public class CartService {
         publisher.publishEvent(new SectorStandingBookedEvent(eventId, eventSectorId, Integer.valueOf(availableTickets)));
     }
 
-    private String executeCartScript(RedisScript<String> script, String cartKey, String... args) {
+    private String executeCartScript(RedisScript<String> script, List<String> keys, String... args) {
         try {
             return stringRedisTemplate.execute(
                     script,
                     RedisSerializer.string(),
                     RedisSerializer.string(),
-                    Collections.singletonList(cartKey),
+                    keys,
                     (Object[]) args
             );
         } catch (Exception e) {
-            log.warn("Redis Lua cart script rejected the transaction: {}", e.getMessage());
-            throw new IllegalStateException(e.getMessage());
+            String message = org.springframework.core.NestedExceptionUtils.getMostSpecificCause(e).getMessage();
+            log.warn("Redis Lua cart script rejected the transaction: {}", message);
+            throw new IllegalStateException(message, e);
         }
     }
 

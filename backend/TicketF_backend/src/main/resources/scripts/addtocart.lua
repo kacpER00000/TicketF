@@ -41,8 +41,11 @@ end
 for _, item in ipairs(newCartSeatedItems) do
     local lockKey = "lock:event:" .. eventId .. ":seat:" .. tostring(item.eventSeatId)
     local currentOwner = redis.call('GET', lockKey)
-    if currentOwner and currentOwner ~= userId then
-        return redis.error_reply("Seat " .. tostring(item.eventSeatId) .. " is already locked by another user")
+    if currentOwner then
+        if currentOwner ~= userId then
+            return redis.error_reply("Seat " .. tostring(item.eventSeatId) .. " is already locked by another user")
+        end
+        return redis.error_reply("You have already locked seat " .. tostring(item.eventSeatId))
     end
 end
 
