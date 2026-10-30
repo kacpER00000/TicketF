@@ -29,6 +29,7 @@ import org.ticketf_backend.status.EventStatus;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -63,7 +64,8 @@ public class CartService {
         Event event = getEventEntity(cart.getEventId());
         List<EventSeat> eventSeats = eventSeatRepository.findAllById(cart.getEventSeatIds());
         List<EventSector> eventSectors = eventSectorRepository.findAllById(cart.getEventSectorIds());
-        return DTOMapper.toCartDTO(event, eventSeats, eventSectors);
+        Map<Long, Integer> eventSectorQuantities = cart.getStandingItems().stream().collect(Collectors.toMap(CartStandingItemRedisModel::getEventSectorId, CartStandingItemRedisModel::getQuantity));
+        return DTOMapper.toCartDTO(event, eventSeats, eventSectors, eventSectorQuantities);
     }
 
     public void addSeats(AddToCartRequest addToCartRequest, UUID loggedUserId) {

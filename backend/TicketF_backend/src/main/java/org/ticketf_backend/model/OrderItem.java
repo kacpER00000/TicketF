@@ -34,19 +34,24 @@ public class OrderItem {
     @JsonIgnore
     private EventSeat eventSeat;
 
+    @Column(name = "quantity", nullable = false)
+    private Integer quantity;
+
     @Column(name = "purchase_price", nullable = false)
     private BigDecimal purchasePrice;
 
     public OrderItem(Order order, EventSeat eventSeat, BigDecimal purchasePrice) {
         this.order = order;
         this.eventSeat = eventSeat;
-        this.purchasePrice = purchasePrice;
+        this.quantity = 1;
+        this.purchasePrice = purchasePrice.multiply(BigDecimal.valueOf(quantity));
     }
 
-    public OrderItem(Order order, EventSector eventSector, BigDecimal purchasePrice) {
+    public OrderItem(Order order, EventSector eventSector, Integer quantity, BigDecimal purchasePrice) {
         this.order = order;
         this.eventSector = eventSector;
         this.eventSeat = null;
-        this.purchasePrice = purchasePrice;
+        this.quantity = quantity;
+        this.purchasePrice = purchasePrice.multiply(BigDecimal.valueOf(quantity));
     }
 }

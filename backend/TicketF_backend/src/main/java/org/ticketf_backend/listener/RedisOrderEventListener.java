@@ -10,15 +10,10 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import org.ticketf_backend.event.OrderCreatedEvent;
 import org.ticketf_backend.event.OrderExpiredEvent;
 import org.ticketf_backend.event.SeatUnlockedEvent;
-import org.ticketf_backend.model.EventSeat;
-import org.ticketf_backend.model.EventSector;
 import org.ticketf_backend.redis.CartSeatedItemRedisModel;
 
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Slf4j
 @Component
@@ -34,7 +29,7 @@ public class RedisOrderEventListener {
         redisTemplate.delete(loggedUserCartKey);
 
         String orderKey = "order:" + event.getOrderId();
-        redisTemplate.opsForValue().set(orderKey, orderKey, Duration.ofMinutes(15));
+        redisTemplate.opsForValue().set(orderKey, orderKey, Duration.ofMinutes(2));
 
         if (event.getItems() != null) {
             for (CartSeatedItemRedisModel item : event.getItems()) {
@@ -50,41 +45,33 @@ public class RedisOrderEventListener {
         String orderKey = "order:" + event.getOrderId();
         redisTemplate.delete(orderKey);
         Long eventId = event.getEventId();
-        if(event.getEventSeats() != null){
-            unlockSeated(eventId, event.getEventSeats());
+        if(!event.getEventSeatIds().isEmpty()) {
+            unlockSeated(eventId, event.getEventSeatIds());
         }
-        if(event.getEventSectors() != null){
+        if(!event.getEventSectors().isEmpty()) {
             unlockStanding(eventId, event.getEventSectors());
         }
     }
 
-    private void unlockSeated(Long eventId, List<EventSeat> eventSeats) {
-        List<String> keysToDelete = new ArrayList<>();
-        for (EventSeat eventSeat : eventSeats) {
-            Long eventSeatId = eventSeat.getId();
-            String seatLockKey = "lock:event:" + eventId + ":seat:" + eventSeatId;
-            keysToDelete.add(seatLockKey);
+    private void unlockSeated(Long eventId, List<Long> eventSeatIds) {
+        List<String> keysToDelete = eventSeatIds.stream().map(eventSeatId -> "lock:event:" + eventId + ":seat:" + eventSeatId).toList();
+        eventSeatIds.forEach(eventSeatId -> {
             publisher.publishEvent(new SeatUnlockedEvent(eventId, eventSeatId));
-        }
+            log.info("Unlocked eventSeat {} in event {}.", eventSeatId, eventId);
+        });
         if (!keysToDelete.isEmpty()) {
             redisTemplate.delete(keysToDelete);
         }
     }
 
-    private void unlockStanding(Long eventId, List<EventSector> eventSectors) {
-        Map<Long, Integer> eventSectorQuantities = new HashMap<>();
-        for(EventSector eventSector : eventSectors) {
-            Long eventSectorId = eventSector.getEventSectorId();
-            Integer quantity = eventSectorQuantities.computeIfAbsent(eventSectorId, k -> 0);
-            eventSectorQuantities.put(eventSectorId, quantity + 1);
-        }
-        for(Long eventSectorId : eventSectorQuantities.keySet()) {
+    private void unlockStanding(Long eventId, Map<Long, Integer> eventSectors) {
+        for(Long eventSectorId : eventSectors.keySet()) {
             String availableTicketsKey = "event:" + eventId + ":eventSectorId:" + eventSectorId + ":availableTickets";
             if(!redisTemplate.hasKey(availableTicketsKey)){
                 log.warn("No number of available tickets for event sector {}", eventSectorId);
                 continue;
             }
-            Integer quantity = eventSectorQuantities.get(eventSectorId);
+            Integer quantity = eventSectors.get(eventSectorId);
             redisTemplate.opsForValue().increment(availableTicketsKey, quantity);
             log.info("Returned {} standing tickets to sector {}",
                     quantity, eventSectorId);

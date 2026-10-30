@@ -13,4 +13,5 @@ public class CartStandingItemDTO {
     private Long eventSectorId;
     private String sectorName;
     private BigDecimal price;
+    private Integer quantity;
 }
