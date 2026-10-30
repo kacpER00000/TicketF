@@ -16,14 +16,13 @@ import org.ticketf_backend.event.PaymentCancelledEvent;
 import org.ticketf_backend.mapper.DTOMapper;
 import org.ticketf_backend.model.*;
 import org.ticketf_backend.redis.CartRedisModel;
+import org.ticketf_backend.redis.CartStandingItemRedisModel;
 import org.ticketf_backend.repository.*;
 import org.ticketf_backend.status.OrderStatus;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -94,10 +93,11 @@ public class OrderService {
             );
         }
         List<Long> eventSectorIds = cart.getEventSectorIds();
+        Map<Long, Integer> eventSectorQuantity = cart.getStandingItems().stream().collect(Collectors.toMap(CartStandingItemRedisModel::getEventSectorId, CartStandingItemRedisModel::getQuantity));
         List<EventSector> eventSectors = eventSectorRepository.findAllById(eventSectorIds);
         for(EventSector eventSector : eventSectors){
             orderItems.add(
-                    new OrderItem(order,eventSector, eventSector.getPrice())
+                    new OrderItem(order,eventSector, eventSectorQuantity.get(eventSector.getEventSectorId()),eventSector.getPrice())
             );
         }
         orderItemRepository.saveAll(orderItems);
@@ -131,9 +131,10 @@ public class OrderService {
         UUID orderId = order.getOrderId();
         Long eventId = order.getEvent().getEventId();
         order.setStatus(OrderStatus.CANCELLED);
-        List<EventSeat> eventSeats = order.getOrderItems().stream().map(OrderItem::getEventSeat).toList();
-        List<EventSector> eventSectors = order.getOrderItems().stream().map(OrderItem::getEventSector).toList();
-        publisher.publishEvent(new OrderExpiredEvent(orderId, eventId,eventSeats, eventSectors));
+        List<OrderItem> orderItems = order.getOrderItems();
+        List<Long> eventSeatIds = orderItems.stream().map(OrderItem::getEventSeat).filter(Objects::nonNull).map(EventSeat::getId).toList();
+        Map<Long, Integer> eventSectors = orderItems.stream().filter(o -> o.getEventSector() != null).collect(Collectors.toMap(o -> o.getEventSector().getEventSectorId(), OrderItem::getQuantity));
+        publisher.publishEvent(new OrderExpiredEvent(orderId, eventId, eventSeatIds, eventSectors));
         publisher.publishEvent(new PaymentCancelledEvent(orderId));
     }
 

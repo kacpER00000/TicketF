@@ -238,6 +238,7 @@ public class EventSectorServiceTest {
 
     @Test
     public void shouldAddSeatedAndStandingConfiguration() {
+        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
         Seat seat1 = createSeat(10L, seatedSector, 1, 1);
         Seat seat2 = createSeat(11L, seatedSector, 1, 2);
 

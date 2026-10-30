@@ -46,7 +46,7 @@ public class PaymentService {
             throw new IllegalStateException("Order is either paid or cancelled");
         }
         Optional<Payment> onGoingPayment = paymentRepository.findByOrder_OrderIdAndStatus(orderId, PaymentStatus.PENDING);
-        if(onGoingPayment.isPresent() && onGoingPayment.get().getPaymentIntentId() != null) {
+        if(onGoingPayment.isPresent() && onGoingPayment.get().getPaymentIntentId() != null && onGoingPayment.get().getStatus().equals(PaymentStatus.PENDING)) {
            return new PaymentTokenDTO(getClientSecret(onGoingPayment.get()));
         }
         Payment payment = new Payment();

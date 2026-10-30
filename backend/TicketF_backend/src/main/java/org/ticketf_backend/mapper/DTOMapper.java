@@ -5,10 +5,7 @@ import org.ticketf_backend.model.*;
 import org.ticketf_backend.status.EventSeatStatus;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 
 public final class DTOMapper {
 
@@ -318,7 +315,7 @@ public final class DTOMapper {
         );
     }
 
-    public static CartDTO toCartDTO(Event event, List<EventSeat> eventSeats, List<EventSector> eventSectors) {
+    public static CartDTO toCartDTO(Event event, List<EventSeat> eventSeats, List<EventSector> eventSectors, Map<Long, Integer> eventSectorQuantities) {
         CartDTO cartDTO = new CartDTO();
         cartDTO.setEvent(toEventSummaryDTO(event));
 
@@ -338,10 +335,11 @@ public final class DTOMapper {
         List<CartStandingItemDTO> standings = new ArrayList<>();
         if(eventSectors != null) {
             for (EventSector eventSector : eventSectors) {
+                Integer quantity = eventSectorQuantities.get(eventSector.getEventSectorId());
                 BigDecimal price = eventSector.getPrice();
-                totalPrice = totalPrice.add(price);
+                totalPrice = totalPrice.add(price.multiply(BigDecimal.valueOf(quantity)));
                 standings.add(
-                        new CartStandingItemDTO(eventSector.getEventSectorId(), eventSector.getSector().getName(), price)
+                        new CartStandingItemDTO(eventSector.getEventSectorId(), eventSector.getSector().getName(), price,quantity)
                 );
             }
         }

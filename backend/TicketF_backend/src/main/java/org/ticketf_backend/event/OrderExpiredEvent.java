@@ -7,6 +7,7 @@ import org.ticketf_backend.model.EventSeat;
 import org.ticketf_backend.model.EventSector;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Data
@@ -15,6 +16,6 @@ import java.util.UUID;
 public class OrderExpiredEvent {
     private UUID orderId;
     private Long eventId;
-    private List<EventSeat> eventSeats;
-    private List<EventSector> eventSectors;
+    private List<Long> eventSeatIds;
+    private Map<Long, Integer> eventSectors;
 }

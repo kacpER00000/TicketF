@@ -79,6 +79,7 @@ public class PaymentProcessingFacadeTest {
         EventSector eventSector = new EventSector();
         eventSector.setEventSectorId(eventSectorId);
         eventSector.setPrice(BigDecimal.valueOf(100));
+        eventSector.setAvailableTickets(100);
 
         EventSeat eventSeat = new EventSeat();
         eventSeat.setId(eventSeatId);
@@ -89,19 +90,14 @@ public class PaymentProcessingFacadeTest {
         Order order = new Order();
         order.setOrderId(orderId);
         order.setStatus(OrderStatus.PENDING);
-        OrderItem orderItem = new OrderItem(order, eventSector, eventSeat, BigDecimal.valueOf(100));
+        OrderItem orderItem = new OrderItem(order,eventSeat, BigDecimal.valueOf(100));
         ReflectionTestUtils.setField(order, "orderItems", List.of(orderItem));
 
         Ticket ticket = new Ticket();
 
-        String availableTicketsKey = "event:" + eventId + ":eventSectorId:" + eventSectorId + ":availableTickets";
-
         when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.of(order));
         when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
         when(ticketService.createTicket(userId, orderId, eventSeatId)).thenReturn(ticket);
-        when(redisTemplate.hasKey(availableTicketsKey)).thenReturn(true);
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(valueOperations.get(availableTicketsKey)).thenReturn("99");
 
         paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, eventId);
 
@@ -188,7 +184,7 @@ public class PaymentProcessingFacadeTest {
 
         Order order = new Order();
         order.setOrderId(orderId);
-        OrderItem orderItem = new OrderItem(order, eventSector, eventSeat, BigDecimal.valueOf(100));
+        OrderItem orderItem = new OrderItem(order, eventSeat, BigDecimal.valueOf(100));
         ReflectionTestUtils.setField(order, "orderItems", List.of(orderItem));
 
         when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.of(order));
