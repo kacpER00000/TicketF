@@ -26,28 +26,28 @@ public class EventPlaceNotificationServiceTest {
     @Test
     public void shouldHandleSeatLockedEvent() {
         Long eventId = 1L;
-        Long seatId = 10L;
-        SeatLockedEvent event = new SeatLockedEvent(eventId, seatId);
+        Long eventSeatId = 10L;
+        SeatLockedEvent event = new SeatLockedEvent(eventId, eventSeatId);
 
         eventPlaceNotificationService.handleSeatLocked(event);
 
         verify(messagingTemplate).convertAndSend(
                 eq("/topic/event.1"),
-                eq(new SeatStatusDTO(seatId, EventSeatStatus.RESERVED))
+                eq(new SeatStatusDTO(eventSeatId, EventSeatStatus.RESERVED))
         );
     }
 
     @Test
     public void shouldHandleSeatUnlockedEvent() {
         Long eventId = 1L;
-        Long seatId = 10L;
-        SeatUnlockedEvent event = new SeatUnlockedEvent(eventId, seatId);
+        Long eventSeatId = 10L;
+        SeatUnlockedEvent event = new SeatUnlockedEvent(eventId, eventSeatId);
 
         eventPlaceNotificationService.handleSeatUnlocked(event);
 
         verify(messagingTemplate).convertAndSend(
                 eq("/topic/event.1"),
-                eq(new SeatStatusDTO(seatId, EventSeatStatus.FREE))
+                eq(new SeatStatusDTO(eventSeatId, EventSeatStatus.FREE))
         );
     }
 }

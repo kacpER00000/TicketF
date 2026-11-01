@@ -164,7 +164,7 @@ public class CartService {
                 eventId.toString(),
                 loggedUserId.toString()
         );
-        publisher.publishEvent(new SeatUnlockedEvent(eventId, seatId));
+        publisher.publishEvent(new SeatUnlockedEvent(eventId, eventSeatId));
     }
 
     public void removeStanding(Long eventId, Long eventSectorId, UUID loggedUserId) {

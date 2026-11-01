@@ -7,6 +7,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.ticketf_backend.event.SeatLockedEvent;
+import org.ticketf_backend.event.SectorStandingBookedEvent;
 import org.ticketf_backend.model.*;
 import org.ticketf_backend.repository.EventRepository;
 import org.ticketf_backend.repository.OrderRepository;
@@ -74,6 +75,7 @@ public class PaymentProcessingFacade {
                         }
                         Integer currentAvailableTickets = Integer.parseInt(Objects.requireNonNull(redisTemplate.opsForValue().get(availableTicketsKey)));
                         eventSector.setAvailableTickets(currentAvailableTickets);
+                        publisher.publishEvent(new SectorStandingBookedEvent(eventId, eventSector.getEventSectorId(), currentAvailableTickets));
                     }
                 }
             }

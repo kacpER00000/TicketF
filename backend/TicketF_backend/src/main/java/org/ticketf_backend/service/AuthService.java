@@ -32,7 +32,7 @@ public class AuthService {
         CustomUserDetails user = (CustomUserDetails) authentication.getPrincipal();
         Map<String, Object> extraClaims = Map.of("userId", user.getUserId());
         String jwtToken = jwtService.generateToken(extraClaims, user);
-        ResponseCookie cookie = ResponseCookie.from("accessToken", jwtToken)
+        ResponseCookie cookie = ResponseCookie.from("access-token", jwtToken)
                 .httpOnly(true)
                 .secure(true)
                 .path("/")

@@ -123,7 +123,7 @@ public class AuthControllerTest {
     @Test
     public void shouldLoginSuccessfully() throws Exception {
         LoginRequest loginRequest = new LoginRequest("user@example.com", "password123");
-        String cookie = "accessToken=mocked-jwt-token; Path=/; Secure; HttpOnly";
+        String cookie = "access-token=mocked-jwt-token; Path=/; Secure; HttpOnly";
         when(authService.login(any(LoginRequest.class))).thenReturn(cookie);
 
         mockMvc.perform(post("/api/auth/login")
@@ -147,11 +147,11 @@ public class AuthControllerTest {
 
     @Test
     public void shouldLogoutSuccessfully() throws Exception {
-        String cookie = "accessToken=; Path=/; Max-Age=0";
+        String cookie = "access-token=; Path=/; Max-Age=0";
         when(authService.logout(any())).thenReturn(cookie);
 
         mockMvc.perform(post("/api/auth/logout").with(user("user@example.com"))
-                        .cookie(new Cookie("accessToken", "jwt")))
+                        .cookie(new Cookie("access-token", "jwt")))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, org.hamcrest.Matchers.startsWith(cookie)));
     }

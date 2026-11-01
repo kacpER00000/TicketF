@@ -427,7 +427,7 @@ public class CartServiceTest {
                 eq(List.of("cart:" + userId)),
                 eq(eventSeatId.toString()), eq(seatId.toString()), eq("100"), eq(eventId.toString()), eq(userId.toString())
         );
-        verify(publisher, times(1)).publishEvent(new SeatUnlockedEvent(eventId, seatId));
+        verify(publisher, times(1)).publishEvent(new SeatUnlockedEvent(eventId, eventSeatId));
     }
 
     @Test

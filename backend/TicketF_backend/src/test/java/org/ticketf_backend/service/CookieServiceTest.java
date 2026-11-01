@@ -16,7 +16,7 @@ public class CookieServiceTest {
     public void shouldCreateSecureHttpOnlyCookie() {
         ResponseCookie cookie = cookieService.createCookie("jwt", 3600);
 
-        assertEquals("accessToken", cookie.getName());
+        assertEquals("access-token", cookie.getName());
         assertEquals("jwt", cookie.getValue());
         assertTrue(cookie.isHttpOnly());
         assertTrue(cookie.isSecure());
@@ -27,7 +27,7 @@ public class CookieServiceTest {
 
     @Test
     public void shouldReturnTokenFromCookies() {
-        Cookie[] cookies = {new Cookie("other", "x"), new Cookie("accessToken", "jwt")};
+        Cookie[] cookies = {new Cookie("other", "x"), new Cookie("access-token", "jwt")};
 
         assertEquals("jwt", cookieService.getTokenFromCookies(cookies));
     }

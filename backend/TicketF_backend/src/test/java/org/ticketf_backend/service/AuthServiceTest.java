@@ -48,7 +48,7 @@ public class AuthServiceTest {
 
         String cookie = authService.login(new LoginRequest("user@example.com", "password123"));
 
-        assertTrue(cookie.contains("accessToken=jwt"));
+        assertTrue(cookie.contains("access-token=jwt"));
         assertTrue(cookie.contains("HttpOnly"));
         assertTrue(cookie.contains("Secure"));
     }
@@ -79,9 +79,9 @@ public class AuthServiceTest {
 
     @Test
     public void shouldBlacklistTokenAndClearCookieOnLogout() {
-        Cookie[] cookies = {new Cookie("accessToken", "jwt")};
+        Cookie[] cookies = {new Cookie("access-token", "jwt")};
         when(cookieService.getTokenFromCookies(cookies)).thenReturn("jwt");
-        ResponseCookie cleared = ResponseCookie.from("accessToken", "").maxAge(0).build();
+        ResponseCookie cleared = ResponseCookie.from("access-token", "").maxAge(0).build();
         when(cookieService.createCookie(eq(""), eq(0))).thenReturn(cleared);
 
         String result = authService.logout(cookies);
