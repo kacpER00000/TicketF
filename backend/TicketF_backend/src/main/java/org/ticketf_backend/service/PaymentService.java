@@ -3,7 +3,9 @@ package org.ticketf_backend.service;
 import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;
 import com.stripe.model.PaymentIntent;
+import com.stripe.model.Refund;
 import com.stripe.param.PaymentIntentCreateParams;
+import com.stripe.param.RefundCreateParams;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -89,4 +91,29 @@ public class PaymentService {
         paymentRepository.save(payment);
         log.info("Payment status updated for paymentId: {} to {}", paymentId, status);
     }
+
+    public void processRefund(UUID paymentId) throws StripeException {
+        log.info("Refunding paymentId: {}", paymentId);
+        Payment payment = paymentRepository.findById(paymentId).orElseThrow(() -> new NoSuchElementException("Payment does not exist"));
+        if(!payment.getStatus().equals(PaymentStatus.PAID)){
+            log.info("Payment {} status is not {}, so no refund can be done.", paymentId, payment.getStatus());
+            throw new IllegalStateException("Cannot refund a payment that is not PAID");
+        }
+        RefundCreateParams params = RefundCreateParams.builder()
+                .setPaymentIntent(payment.getPaymentIntentId())
+                .putMetadata("paymentId", String.valueOf(payment.getPaymentId()))
+                .build();
+        Refund refund = client.v1().refunds().create(params);
+        payment.setStatus(PaymentStatus.REFUND_PENDING);
+        paymentRepository.save(payment);
+    }
+
+    @Transactional
+    public void finishRefund(UUID paymentId) throws StripeException {
+        log.info("Finishing refund paymentId: {}", paymentId);
+        Payment payment = paymentRepository.findById(paymentId).orElseThrow(() -> new NoSuchElementException("Payment does not exist"));
+        payment.setStatus(PaymentStatus.REFUND);
+    }
+
+
 }

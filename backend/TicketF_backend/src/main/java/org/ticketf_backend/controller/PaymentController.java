@@ -2,6 +2,7 @@ package org.ticketf_backend.controller;
 
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.exception.StripeException;
+import com.stripe.model.Charge;
 import com.stripe.model.Event;
 import com.stripe.model.PaymentIntent;
 import com.stripe.net.Webhook;
@@ -80,8 +81,18 @@ public class PaymentController {
                     log.info("Payment cancelled for paymentId: {}", paymentId);
                     paymentService.changePaymentStatus(paymentId, PaymentStatus.CANCELLED);
                 }
+                return ResponseEntity.ok().build();
             }
-            return ResponseEntity.ok().build();
+
+            if(event.getDataObjectDeserializer().getObject().isPresent() && event.getDataObjectDeserializer().getObject().get() instanceof Charge){
+                Charge charge = (Charge) event.getDataObjectDeserializer().getObject().orElse(null);
+                if(charge == null) {
+                    log.error("Charge object is null");
+                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+                }
+
+            }
+
 
         } catch (SignatureVerificationException e) {
             log.error("Invalid Webhook signature", e);
