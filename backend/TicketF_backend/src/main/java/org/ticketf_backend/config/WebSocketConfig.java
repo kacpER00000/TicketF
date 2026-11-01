@@ -40,8 +40,6 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Value("${spring.rabbitmq.password}")
     private String rabbitPassword;
 
-    private final JwtService jwtService;
-    private final CustomUserDetailsService userDetailsService;
     @Value("${spring.application.allowed_origins}")
     private String allowedOrigins;
     @Override
@@ -52,33 +50,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 .setAllowedOriginPatterns(allowedOrigins)
                 .withSockJS();
     }
-    @Override
-    public void configureClientInboundChannel(ChannelRegistration registration) {
-        registration.interceptors(new ChannelInterceptor() {
-            @Override
-            public Message<?> preSend(Message<?> message, MessageChannel channel) {
-                StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
-                if (accessor != null && StompCommand.CONNECT.equals(accessor.getCommand())) {
-                    List<String> authorization = accessor.getNativeHeader("Authorization");
 
-                    if (authorization != null && !authorization.isEmpty()) {
-                        String token = authorization.get(0).substring(7);
-                        String userEmail = jwtService.extractUsername(token);
-
-                        if (userEmail != null) {
-                            UserDetails userDetails = userDetailsService.loadUserByUsername(userEmail);
-                            if (jwtService.isTokenValid(token, userDetails)) {
-                                UsernamePasswordAuthenticationToken authentication =
-                                        new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-                                accessor.setUser(authentication);
-                            }
-                        }
-                    }
-                }
-                return message;
-            }
-        });
-    }
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
         registry.enableStompBrokerRelay("/topic", "/queue")

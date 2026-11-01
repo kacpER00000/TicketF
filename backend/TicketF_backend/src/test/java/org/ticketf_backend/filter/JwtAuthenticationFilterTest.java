@@ -73,7 +73,7 @@ public class JwtAuthenticationFilterTest {
         CustomUserDetails mockedUserDetails = mock(CustomUserDetails.class);
 
         when(request.getCookies())
-                .thenReturn(new Cookie[]{new Cookie("accessToken", jwt)});
+                .thenReturn(new Cookie[]{new Cookie("access-token", jwt)});
 
         when(jwtService.extractUsername(jwt))
                 .thenReturn(email);

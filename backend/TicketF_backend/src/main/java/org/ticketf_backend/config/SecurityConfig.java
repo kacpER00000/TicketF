@@ -52,6 +52,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/seats/**").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/seats/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
+                        .requestMatchers("/ws/**").authenticated()
                         .anyRequest().permitAll()
                 ).authenticationProvider(authenticationProvider)
                 .oauth2Login((oauth2) ->

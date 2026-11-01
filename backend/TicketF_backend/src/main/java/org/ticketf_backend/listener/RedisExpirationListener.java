@@ -31,10 +31,10 @@ public class RedisExpirationListener {
         if ("lock".equals(keyspace)) {
             String[] parts = id.split(":");
             Long eventId = Long.parseLong(parts[1]);
-            Long seatId = Long.parseLong(parts[3]);
-            log.info("Publishing SeatUnlockedEvent for eventId: {}, seatId: {}", eventId, seatId);
+            Long eventSeatId = Long.parseLong(parts[3]);
+            log.info("Publishing SeatUnlockedEvent for eventId: {}, eventSeatId: {}", eventId, eventSeatId);
             publisher.publishEvent(
-                    new SeatUnlockedEvent(eventId, seatId)
+                    new SeatUnlockedEvent(eventId, eventSeatId)
             );
         }
     }

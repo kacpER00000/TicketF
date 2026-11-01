@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpHeaders;
 import org.springframework.messaging.converter.MappingJackson2MessageConverter;
 import org.springframework.messaging.simp.stomp.*;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -74,9 +75,11 @@ public class WebSocketIntegrationTest {
         String jwt = jwtService.generateToken(Collections.emptyMap(), testUser);
 
         StompHeaders connectHeaders = new StompHeaders();
-        connectHeaders.add("Authorization", "Bearer " + jwt);
         connectHeaders.setLogin("admin");
         connectHeaders.setPasscode("admin");
+
+        WebSocketHttpHeaders webSocketHttpHeaders = new WebSocketHttpHeaders();
+        webSocketHttpHeaders.add(HttpHeaders.COOKIE, "access-token="+jwt);
 
         CompletableFuture<SeatStatusDTO> resultKeeper = new CompletableFuture<>();
 
@@ -84,7 +87,7 @@ public class WebSocketIntegrationTest {
         StompSession stompSession = stompClient
                 .connectAsync(
                         wsUrl,
-                        new WebSocketHttpHeaders(),
+                        webSocketHttpHeaders,
                         connectHeaders,
                         new StompSessionHandlerAdapter() {}
                 )
@@ -136,10 +139,15 @@ public class WebSocketIntegrationTest {
 
     @Test
     void shouldRejectConnectionWhenJwtIsInvalid() {
-        StompHeaders invalidHeaders = new StompHeaders();
-        invalidHeaders.add("Authorization", "Bearer invalid-token");
+        StompHeaders connectHeaders = new StompHeaders();
+        connectHeaders.setLogin("admin");
+        connectHeaders.setPasscode("admin");
+
+        WebSocketHttpHeaders invalidWebSocketHttpHeaders = new WebSocketHttpHeaders();
+        invalidWebSocketHttpHeaders.add(HttpHeaders.COOKIE, "access-token="+"invalid");
+
         assertThrows(ExecutionException.class, () ->
-                stompClient.connectAsync("ws://localhost:" + port + "/ws", new WebSocketHttpHeaders(), invalidHeaders, new StompSessionHandlerAdapter() {})
+                stompClient.connectAsync("ws://localhost:" + port + "/ws", invalidWebSocketHttpHeaders, connectHeaders, new StompSessionHandlerAdapter() {})
                         .get(5, TimeUnit.SECONDS)
         );
     }

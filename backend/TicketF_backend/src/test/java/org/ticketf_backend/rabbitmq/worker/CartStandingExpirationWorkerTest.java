@@ -5,8 +5,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
+import org.ticketf_backend.event.SectorStandingBookedEvent;
 import org.ticketf_backend.model.Order;
 import org.ticketf_backend.rabbitmq.message.CartStandingMessage;
 import org.ticketf_backend.repository.OrderRepository;
@@ -28,6 +30,9 @@ public class CartStandingExpirationWorkerTest {
 
     @Mock
     private ValueOperations<String, String> valueOperations;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private CartStandingExpirationWorker worker;
@@ -53,6 +58,7 @@ public class CartStandingExpirationWorkerTest {
         worker.expireCart(message);
 
         verify(valueOperations, times(1)).increment(key, 3);
+        verify(eventPublisher, times(1)).publishEvent(any(SectorStandingBookedEvent.class));
     }
 
     @Test
