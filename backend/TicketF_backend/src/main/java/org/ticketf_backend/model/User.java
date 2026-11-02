@@ -34,10 +34,6 @@ public class User {
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, mappedBy = "user")
     @JsonIgnore
     private List<Order> orders;
-    
-    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, mappedBy = "owner")
-    @JsonIgnore
-    private List<Ticket> tickets;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
@@ -63,21 +59,5 @@ public class User {
         this.password = password;
         this.firstName = firstName;
         this.lastName = lastName;
-    }
-    public void addOrder(Order order) {
-        this.orders.add(order);
-        order.setUser(this);
-    }
-    public void removeOrder(Order order) {
-        this.orders.remove(order);
-        order.setUser(null);
-    }
-    public void addTicket(Ticket ticket) {
-        this.tickets.add(ticket);
-        ticket.setOwner(this);
-    }
-    public void removeTicket(Ticket ticket) {
-        this.tickets.remove(ticket);
-        ticket.setOwner(null);
     }
 }

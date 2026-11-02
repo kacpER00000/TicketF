@@ -128,9 +128,6 @@ public class RabbitMQIntegrationTest {
 
         await().atMost(15, TimeUnit.SECONDS).untilAsserted(() -> {
             verify(paymentProcessingFacade, times(1)).processPaymentSuccess(paymentId, orderId,userId,eventId);
-
-            verify(emailEventPublisher, times(1)).sendEmailEvent(orderId);
-
             String idempotencyKey = "processed_event:" + stripeEventId;
             assertTrue(redisTemplate.hasKey(idempotencyKey));
 

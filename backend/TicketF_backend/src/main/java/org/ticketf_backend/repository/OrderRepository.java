@@ -22,7 +22,7 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     Optional<Order> findByCartId(UUID cartId);
 
     @Override
-    @EntityGraph(attributePaths = {"orderItems.eventSeat.seat", "orderItems.eventSeat.eventSector.sector", "orderItems.eventSector.sector", "user"})
+    @EntityGraph(attributePaths = {"orderItems.eventSeat.seat", "orderItems.eventSeat.eventSector.sector", "orderItems.eventSector.sector", "user","event"})
     Optional<Order> findById(UUID uuid);
 
     @EntityGraph(attributePaths = {"orderItems.eventSeat.seat", "orderItems.eventSeat.eventSector.sector", "orderItems.eventSector.sector", "user"})
