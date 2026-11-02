@@ -10,6 +10,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.ticketf_backend.event.SeatLockedEvent;
+import org.ticketf_backend.event.SectorStandingBookedEvent;
 import org.ticketf_backend.model.*;
 import org.ticketf_backend.repository.EventRepository;
 import org.ticketf_backend.repository.EventSectorRepository;
@@ -20,7 +21,9 @@ import org.ticketf_backend.status.OrderStatus;
 import org.ticketf_backend.status.PaymentStatus;
 
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
@@ -93,11 +96,9 @@ public class PaymentProcessingFacadeTest {
         OrderItem orderItem = new OrderItem(order,eventSeat, BigDecimal.valueOf(100));
         ReflectionTestUtils.setField(order, "orderItems", List.of(orderItem));
 
-        Ticket ticket = new Ticket();
-
         when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.of(order));
         when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
-        when(ticketService.createTicket(userId, orderId, eventSeatId)).thenReturn(ticket);
+        when(ticketService.createTicket(userId, orderId, Collections.emptyMap(), List.of(eventSeatId))).thenReturn(1L);
 
         paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, eventId);
 
@@ -106,6 +107,47 @@ public class PaymentProcessingFacadeTest {
         assertEquals(99, eventSector.getAvailableTickets());
         verify(paymentService, times(1)).changePaymentStatus(paymentId, PaymentStatus.PAID);
         verify(publisher, times(1)).publishEvent(any(SeatLockedEvent.class));
+        verify(ticketService, times(1)).createTicket(userId, orderId, Collections.emptyMap(), List.of(eventSeatId));
+    }
+
+    @Test
+    public void shouldProcessPaymentSuccessWithStandingSectorSuccessfully() {
+        UUID paymentId = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Long eventId = 1L;
+        Long eventSectorId = 50L;
+        String availableTicketsKey = "event:" + eventId + ":eventSectorId:" + eventSectorId + ":availableTickets";
+
+        Event event = new Event();
+        event.setEventId(eventId);
+        event.setEventStatus(EventStatus.PUBLISHED);
+
+        EventSector eventSector = new EventSector();
+        eventSector.setEventSectorId(eventSectorId);
+        eventSector.setPrice(BigDecimal.valueOf(100));
+        eventSector.setAvailableTickets(100);
+
+        Order order = new Order();
+        order.setOrderId(orderId);
+        order.setStatus(OrderStatus.PENDING);
+        OrderItem orderItem = new OrderItem(order, eventSector, 3, BigDecimal.valueOf(100));
+        ReflectionTestUtils.setField(order, "orderItems", List.of(orderItem));
+
+        when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.of(order));
+        when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
+        when(redisTemplate.hasKey(availableTicketsKey)).thenReturn(true);
+        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.get(availableTicketsKey)).thenReturn("97");
+        when(ticketService.createTicket(userId, orderId, Map.of(eventSectorId, 3), Collections.emptyList())).thenReturn(3L);
+
+        paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, eventId);
+
+        assertEquals(OrderStatus.PAID, order.getStatus());
+        assertEquals(97, eventSector.getAvailableTickets());
+        verify(paymentService, times(1)).changePaymentStatus(paymentId, PaymentStatus.PAID);
+        verify(publisher, times(1)).publishEvent(any(SectorStandingBookedEvent.class));
+        verify(ticketService, times(1)).createTicket(userId, orderId, Map.of(eventSectorId, 3), Collections.emptyList());
     }
 
     @Test

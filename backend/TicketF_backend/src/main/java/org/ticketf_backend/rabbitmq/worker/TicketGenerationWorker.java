@@ -25,7 +25,6 @@ public class TicketGenerationWorker {
     private final PaymentProcessingFacade paymentProcessingFacade;
     private final OrderRepository orderRepository;
     private final EventRepository eventRepository;
-    private final EmailEventPublisher emailEventPublisher;
     private final StringRedisTemplate redisTemplate;
 
     @Transactional
@@ -54,7 +53,7 @@ public class TicketGenerationWorker {
                     message.getEventId()
 
             );
-            emailEventPublisher.sendEmailEvent(order.getOrderId());
+//            emailEventPublisher.sendEmailEvent(order.getOrderId());
             redisTemplate.opsForZSet().incrementScore("ranking:cities", String.valueOf(cityId), 1.0);
             redisTemplate.opsForZSet().incrementScore("ranking:events", String.valueOf(message.getEventId()), 1.0);
             redisTemplate.opsForZSet().incrementScore("ranking:city:" + cityId + ":events", String.valueOf(message.getEventId()),1.0);
