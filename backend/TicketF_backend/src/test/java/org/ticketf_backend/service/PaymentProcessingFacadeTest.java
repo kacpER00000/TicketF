@@ -1,5 +1,6 @@
 package org.ticketf_backend.service;
 
+import com.stripe.exception.StripeException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -63,7 +64,7 @@ public class PaymentProcessingFacadeTest {
     private PaymentProcessingFacade paymentProcessingFacade;
 
     @Test
-    public void shouldProcessPaymentSuccessSuccessfully() {
+    public void shouldProcessPaymentSuccessSuccessfully() throws StripeException {
         UUID paymentId = UUID.randomUUID();
         UUID orderId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
@@ -111,7 +112,7 @@ public class PaymentProcessingFacadeTest {
     }
 
     @Test
-    public void shouldProcessPaymentSuccessWithStandingSectorSuccessfully() {
+    public void shouldProcessPaymentSuccessWithStandingSectorSuccessfully() throws StripeException {
         UUID paymentId = UUID.randomUUID();
         UUID orderId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
@@ -235,5 +236,29 @@ public class PaymentProcessingFacadeTest {
         assertThrows(IllegalStateException.class, () ->
                 paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, eventId)
         );
+    }
+
+    @Test
+    public void shouldProcessRefundWhenOrderItemsAreEmpty() throws StripeException {
+        UUID paymentId = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Long eventId = 1L;
+
+        Event event = new Event();
+        event.setEventId(eventId);
+        event.setEventStatus(EventStatus.PUBLISHED);
+
+        Order order = new Order();
+        order.setOrderId(orderId);
+        ReflectionTestUtils.setField(order, "orderItems", Collections.emptyList());
+
+        when(orderRepository.findByIdWithItems(orderId)).thenReturn(Optional.of(order));
+        when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
+
+        paymentProcessingFacade.processPaymentSuccess(paymentId, orderId, userId, eventId);
+
+        verify(paymentService, times(1)).processRefund(paymentId, userId);
+        verify(paymentService, never()).changePaymentStatus(any(), any());
     }
 }

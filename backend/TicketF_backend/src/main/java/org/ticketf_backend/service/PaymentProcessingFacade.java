@@ -1,5 +1,6 @@
 package org.ticketf_backend.service;
 
+import com.stripe.exception.StripeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -9,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.ticketf_backend.event.SeatLockedEvent;
 import org.ticketf_backend.event.SectorStandingBookedEvent;
 import org.ticketf_backend.model.*;
+import org.ticketf_backend.rabbitmq.publisher.RefundPublisher;
 import org.ticketf_backend.repository.EventRepository;
 import org.ticketf_backend.repository.OrderRepository;
 import org.ticketf_backend.status.EventSeatStatus;
@@ -30,7 +32,7 @@ public class PaymentProcessingFacade {
     private final ApplicationEventPublisher publisher;
 
     @Transactional
-    public void processPaymentSuccess(UUID paymentId, UUID orderId, UUID userId, Long eventId) {
+    public void processPaymentSuccess(UUID paymentId, UUID orderId, UUID userId, Long eventId) throws StripeException {
         log.info("Processing payment success facade for paymentId: {}, orderId: {}, userId: {}", paymentId, orderId, userId);
         Order order =  orderRepository.findByIdWithItems(orderId).orElseThrow(() -> new NoSuchElementException("Order not found"));
         Event event = eventRepository.findById(eventId).orElseThrow(() -> new NoSuchElementException("Event not found"));
@@ -91,8 +93,7 @@ public class PaymentProcessingFacade {
             }
             return;
         }
-        paymentService.changePaymentStatus(paymentId, PaymentStatus.FAILED);
-        order.setStatus(OrderStatus.CANCELLED);
+        paymentService.processRefund(paymentId, userId);
         log.info("Order failed. Content of cart is empty");
     }
 }

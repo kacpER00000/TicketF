@@ -18,4 +18,9 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     void cancelPaymentByOrderId(@Param("orderId") UUID orderId);
 
     Optional<Payment> findByOrder_OrderIdAndStatus(UUID orderId, PaymentStatus status);
+
+    @Query("SELECT p FROM Payment p LEFT JOIN FETCH p.order o LEFT JOIN FETCH o.user u LEFT JOIN FETCH o.event WHERE p.paymentId = :id")
+    Optional<Payment> findByIdWithOrderAndEvent(@Param("id") UUID paymentId);
+
+    Optional<Payment> findByPaymentIntentId(String paymentIntentId);
 }

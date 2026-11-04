@@ -40,6 +40,12 @@ public class PaymentController {
         return ResponseEntity.ok(paymentService.createPaymentIntent(paymentIntentRequest.getOrderId(), loggedUser.getUserId(), paymentIntentRequest.getEventId()));
     }
 
+    @PostMapping("/{paymentId}/refund")
+    public ResponseEntity<Void> refundPayment(@PathVariable("paymentId") String paymentId, @AuthenticationPrincipal CustomUserDetails loggedUser) throws StripeException {
+        paymentService.processRefund(UUID.fromString(paymentId), loggedUser.getUserId());
+        return ResponseEntity.ok().build();
+    }
+
     @PostMapping("/webhook")
     public ResponseEntity<String> handleStripeEvent(
             @RequestBody String payload,
@@ -81,19 +87,16 @@ public class PaymentController {
                     log.info("Payment cancelled for paymentId: {}", paymentId);
                     paymentService.changePaymentStatus(paymentId, PaymentStatus.CANCELLED);
                 }
-                return ResponseEntity.ok().build();
             }
 
-            if(event.getDataObjectDeserializer().getObject().isPresent() && event.getDataObjectDeserializer().getObject().get() instanceof Charge){
-                Charge charge = (Charge) event.getDataObjectDeserializer().getObject().orElse(null);
-                if(charge == null) {
-                    log.error("Charge object is null");
-                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-                }
-
+            if ("charge.refunded".equals(event.getType()) &&
+                    event.getDataObjectDeserializer().getObject().isPresent() &&
+                    event.getDataObjectDeserializer().getObject().get() instanceof Charge charge) {
+                String paymentIntentId = charge.getPaymentIntent();
+                log.info("Received charge.refunded webhook for PaymentIntent: {}", paymentIntentId);
+                paymentService.finishRefund(paymentIntentId);
             }
-
-
+            return ResponseEntity.ok().build();
         } catch (SignatureVerificationException e) {
             log.error("Invalid Webhook signature", e);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid signature");
