@@ -1,5 +1,6 @@
 package org.ticketf_backend.rabbitmq.worker;
 
+import com.stripe.exception.StripeException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +30,7 @@ public class TicketGenerationWorker {
 
     @Transactional
     @RabbitListener(queues = RabbitMQConfig.PAYMENT_QUEUE)
-    public void handlePaymentSuccess(PaymentMessage message) {
+    public void handlePaymentSuccess(PaymentMessage message) throws StripeException {
         log.info("Received PaymentMessage for orderId: {}, paymentId: {}, stripeEventId: {}",
                 message.getOrderId(), message.getPaymentId(), message.getEventStripeId());
         String idempotencyKey = "processed_event:" + message.getEventStripeId();
@@ -53,7 +54,6 @@ public class TicketGenerationWorker {
                     message.getEventId()
 
             );
-//            emailEventPublisher.sendEmailEvent(order.getOrderId());
             redisTemplate.opsForZSet().incrementScore("ranking:cities", String.valueOf(cityId), 1.0);
             redisTemplate.opsForZSet().incrementScore("ranking:events", String.valueOf(message.getEventId()), 1.0);
             redisTemplate.opsForZSet().incrementScore("ranking:city:" + cityId + ":events", String.valueOf(message.getEventId()),1.0);

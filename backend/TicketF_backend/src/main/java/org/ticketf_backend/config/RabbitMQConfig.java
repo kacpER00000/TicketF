@@ -10,6 +10,7 @@ import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.listener.Topic;
 
 @Configuration
 public class RabbitMQConfig {
@@ -20,6 +21,14 @@ public class RabbitMQConfig {
     public static final String DLX_EXCHANGE_NAME = "ticket-dlx";
     public static final String DLQ_PAYMENT_QUEUE = "payment-success-dlq";
     public static final String DLQ_ROUTING_KEY = "payment.dlq";
+
+    public static final String REFUND_EXCHANGE_NAME = "refund-exchange";
+    public static final String REFUND_QUEUE = "refund-queue";
+    public static final String REFUND_ROUTING_KEY = "refund";
+
+    public static final String DLX_REFUND_EXCHANGE_NAME = "refund-dlx";
+    public static final String DLQ_REFUND_QUEUE = "refund-dlq";
+    public static final String DLQ_REFUND_ROUTING_KEY = "refund.dlq";
 
     public static final String EMAIL_EXCHANGE_NAME = "email-exchange";
     public static final String EMAIL_QUEUE = "email-queue";
@@ -54,6 +63,19 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public Queue refundQueue(){
+        return QueueBuilder.durable(REFUND_QUEUE)
+                .withArgument("x-dead-letter-exchange", DLX_REFUND_EXCHANGE_NAME)
+                .withArgument("x-dead-letter-routing-key", DLQ_REFUND_ROUTING_KEY)
+                .build();
+    }
+
+    @Bean
+    public TopicExchange refundTopicExchange(){ return new TopicExchange(REFUND_EXCHANGE_NAME); }
+    @Bean
+    public Binding refundBinding(){ return BindingBuilder.bind(refundQueue()).to(refundTopicExchange()).with(REFUND_ROUTING_KEY); }
+
+    @Bean
     public TopicExchange cartStandingExchange(){
         return new TopicExchange(CART_STANDING_TTL_EXCHANGE_NAME);
     }
@@ -85,6 +107,17 @@ public class RabbitMQConfig {
     @Bean
     public Binding deadCartStandingBinding(){
         return BindingBuilder.bind(deadCartStandingQueue()).to(deadCartStandingExchange()).with(DLQ_CART_STANDING_ROUTING_KEY);
+    }
+
+    @Bean
+    public TopicExchange deadRefundExchange() { return new TopicExchange(DLX_REFUND_EXCHANGE_NAME); }
+
+    @Bean
+    public Queue deadRefundQueue(){ return QueueBuilder.durable(DLQ_REFUND_QUEUE).build(); }
+
+    @Bean
+    public Binding deadRefundBinding(){
+        return BindingBuilder.bind(deadRefundQueue()).to(deadRefundExchange()).with(DLQ_REFUND_ROUTING_KEY);
     }
 
     @Bean

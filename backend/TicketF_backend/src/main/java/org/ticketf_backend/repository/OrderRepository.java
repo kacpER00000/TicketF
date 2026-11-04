@@ -19,6 +19,9 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     @Query("SELECT o FROM Order o LEFT JOIN FETCH o.user LEFT JOIN FETCH o.event LEFT JOIN FETCH o.orderItems oi LEFT JOIN FETCH oi.eventSeat es LEFT JOIN FETCH es.seat LEFT JOIN FETCH es.eventSector LEFT JOIN FETCH oi.eventSector WHERE o.orderId = :id")
     Optional<Order> findByIdWithItemsAndUser(@Param("id") UUID id);
 
+    @Query("SELECT o FROM Order o LEFT JOIN FETCH o.event LEFT JOIN FETCH o.orderItems oi LEFT JOIN FETCH oi.eventSeat es LEFT JOIN FETCH es.seat LEFT JOIN FETCH es.eventSector LEFT JOIN FETCH oi.eventSector WHERE o.orderId = :id")
+    Optional<Order> findByIdWithEventAndItems(@Param("id") UUID id);
+
     Optional<Order> findByCartId(UUID cartId);
 
     @Override

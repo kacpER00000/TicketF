@@ -110,6 +110,17 @@ public class PaymentControllerTest {
     }
 
     @Test
+    public void shouldRefundPayment() throws Exception {
+        UUID paymentId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/payments/{paymentId}/refund", paymentId)
+                        .with(user(mockUserDetails)))
+                .andExpect(status().isOk());
+
+        verify(paymentService, times(1)).processRefund(paymentId, userId);
+    }
+
+    @Test
     public void shouldReturnBadRequestOnInvalidWebhookSignature() throws Exception {
         String payload = "{}";
         String invalidSignature = "t=123,v1=invalid_sig";

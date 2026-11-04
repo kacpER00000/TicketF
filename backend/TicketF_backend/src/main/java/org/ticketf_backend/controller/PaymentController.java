@@ -2,6 +2,7 @@ package org.ticketf_backend.controller;
 
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.exception.StripeException;
+import com.stripe.model.Charge;
 import com.stripe.model.Event;
 import com.stripe.model.PaymentIntent;
 import com.stripe.net.Webhook;
@@ -37,6 +38,12 @@ public class PaymentController {
     public ResponseEntity<PaymentTokenDTO> createPaymentIntent(@Valid @RequestBody PaymentIntentRequest paymentIntentRequest, @AuthenticationPrincipal CustomUserDetails loggedUser) throws StripeException {
         log.info("Creating PaymentIntent for orderId: {}, userId: {}", paymentIntentRequest.getOrderId(), loggedUser.getUserId());
         return ResponseEntity.ok(paymentService.createPaymentIntent(paymentIntentRequest.getOrderId(), loggedUser.getUserId(), paymentIntentRequest.getEventId()));
+    }
+
+    @PostMapping("/{paymentId}/refund")
+    public ResponseEntity<Void> refundPayment(@PathVariable("paymentId") String paymentId, @AuthenticationPrincipal CustomUserDetails loggedUser) throws StripeException {
+        paymentService.processRefund(UUID.fromString(paymentId), loggedUser.getUserId());
+        return ResponseEntity.ok().build();
     }
 
     @PostMapping("/webhook")
@@ -81,8 +88,15 @@ public class PaymentController {
                     paymentService.changePaymentStatus(paymentId, PaymentStatus.CANCELLED);
                 }
             }
-            return ResponseEntity.ok().build();
 
+            if ("charge.refunded".equals(event.getType()) &&
+                    event.getDataObjectDeserializer().getObject().isPresent() &&
+                    event.getDataObjectDeserializer().getObject().get() instanceof Charge charge) {
+                String paymentIntentId = charge.getPaymentIntent();
+                log.info("Received charge.refunded webhook for PaymentIntent: {}", paymentIntentId);
+                paymentService.finishRefund(paymentIntentId);
+            }
+            return ResponseEntity.ok().build();
         } catch (SignatureVerificationException e) {
             log.error("Invalid Webhook signature", e);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid signature");
