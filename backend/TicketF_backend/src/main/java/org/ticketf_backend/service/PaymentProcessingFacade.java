@@ -42,7 +42,7 @@ public class PaymentProcessingFacade {
         if(!orderItems.isEmpty()){
             paymentService.changePaymentStatus(paymentId, PaymentStatus.PAID);
             order.setStatus(OrderStatus.PAID);
-            List<Ticket> tickets = new ArrayList<>();
+            List<Long> eventSeatIds = new ArrayList<>();
             if (!orderItems.isEmpty()) {
                 List<EventSeat> eventSeats = orderItems.stream().map(OrderItem::getEventSeat).filter(Objects::nonNull).toList();
                 if(!eventSeats.isEmpty()){
@@ -53,18 +53,23 @@ public class PaymentProcessingFacade {
                             throw new IllegalStateException("Some items in your cart have been withdrawn from sale.");
                         }
                         Long eventSeatId = eventSeat.getId();
+                        eventSeatIds.add(eventSeatId);
                         keysToDelete.add("lock:event:" + eventId + ":seat:" + eventSeatId);
                         eventSeat.setStatus(EventSeatStatus.SOLD);
                         EventSector eventSector = eventSeat.getEventSector();
                         eventSector.setAvailableTickets(eventSector.getAvailableTickets() - 1);
-                        tickets.add(ticketService.createTicket(userId, orderId, eventSeat.getId()));
+
                         publisher.publishEvent(new SeatLockedEvent(eventId, eventSeatId));
                     }
                     redisTemplate.delete(keysToDelete);
                 }
-                List<EventSector> eventSectors = order.getOrderItems().stream().map(OrderItem::getEventSector).filter(Objects::nonNull).toList();
-                if(!eventSectors.isEmpty()){
-                    for (EventSector eventSector : eventSectors) {
+                List<OrderItem> sectorOrderItems = order.getOrderItems().stream()
+                        .filter(item -> item.getEventSector() != null)
+                        .toList();
+                Map<Long, Integer> eventSectorQuantities = new HashMap<>();
+                if(!sectorOrderItems.isEmpty()){
+                    for (OrderItem orderItem : sectorOrderItems) {
+                        EventSector eventSector = orderItem.getEventSector();
                         Long eventSectorId = eventSector.getEventSectorId();
                         String availableTicketsKey = "event:" + eventId + ":eventSectorId:" + eventSectorId + ":availableTickets";
                         log.info("Checking Redis key: '{}'", availableTicketsKey);
@@ -73,15 +78,17 @@ public class PaymentProcessingFacade {
                             log.warn("No number of available tickets for event {}, event sector {}", eventId, eventSectorId);
                             throw new IllegalStateException("No number of available tickets for event sector: " + eventSector.getEventSectorId());
                         }
+                        eventSectorQuantities.merge(eventSectorId, orderItem.getQuantity(), Integer::sum);
                         Integer currentAvailableTickets = Integer.parseInt(Objects.requireNonNull(redisTemplate.opsForValue().get(availableTicketsKey)));
                         eventSector.setAvailableTickets(currentAvailableTickets);
                         publisher.publishEvent(new SectorStandingBookedEvent(eventId, eventSector.getEventSectorId(), currentAvailableTickets));
                     }
                 }
+                long createdTickets = ticketService.createTicket(userId, orderId, eventSectorQuantities, eventSeatIds);
+                String orderKey = "order:" + orderId;
+                redisTemplate.delete(orderKey);
+                log.info("Payment success processing completed. Created {} tickets.", createdTickets);
             }
-            String orderKey = "order:" + orderId;
-            redisTemplate.delete(orderKey);
-            log.info("Payment success processing completed. Created {} tickets.", tickets.size());
             return;
         }
         paymentService.changePaymentStatus(paymentId, PaymentStatus.FAILED);

@@ -8,7 +8,10 @@ import org.springframework.web.bind.annotation.*;
 import org.ticketf_backend.details.CustomUserDetails;
 import org.ticketf_backend.dto.CreateOrderDTO;
 import org.ticketf_backend.dto.OrderDTO;
+import org.ticketf_backend.dto.TicketInfoDTO;
+import org.ticketf_backend.request.UpdateTicketAttendees;
 import org.ticketf_backend.service.OrderService;
+import org.ticketf_backend.service.TicketService;
 
 import java.util.List;
 import java.util.UUID;
@@ -18,6 +21,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class OrderController {
     private final OrderService orderService;
+    private final TicketService ticketService;
 
     @PostMapping
     public ResponseEntity<CreateOrderDTO> createOrder(@AuthenticationPrincipal CustomUserDetails loggedUser){
@@ -27,6 +31,16 @@ public class OrderController {
     @GetMapping("/{orderId}")
     public ResponseEntity<OrderDTO> getOrderById(@PathVariable("orderId") UUID orderId, @AuthenticationPrincipal CustomUserDetails loggedUser) {
         return ResponseEntity.ok(orderService.getOrderById(orderId, loggedUser.getUserId()));
+    }
+
+    @GetMapping("/{orderId}/tickets")
+    public ResponseEntity<List<TicketInfoDTO>> getTickets(@PathVariable("orderId") UUID orderId, @AuthenticationPrincipal CustomUserDetails loggedUser) {
+        return ResponseEntity.ok(ticketService.getTickets(loggedUser.getUserId(), orderId));
+    }
+
+    @PostMapping("/{orderId}/tickets")
+    public ResponseEntity<List<TicketInfoDTO>> finalizeTickets(@PathVariable("orderId") UUID orderId, @RequestBody UpdateTicketAttendees updateTicketAttendees, @AuthenticationPrincipal CustomUserDetails loggedUser) {
+        return ResponseEntity.ok(ticketService.updateTicketsAttendees(loggedUser.getUserId(), orderId, updateTicketAttendees));
     }
 
     @GetMapping("/my")

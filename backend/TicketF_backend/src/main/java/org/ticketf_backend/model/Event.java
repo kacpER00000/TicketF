@@ -91,6 +91,11 @@ public class Event {
     @Setter
     private EventStatus eventStatus = EventStatus.DRAFT;
 
+    @Column(name="min_age")
+    @Setter
+    @Getter
+    private Integer minAge = 0;
+
     public Event(String name, LocalDateTime startDate, LocalDateTime endDate, Location location, Organizer organizer, String description, String imgUrl, String imgId) {
         this.name = name;
         this.startDate = startDate;

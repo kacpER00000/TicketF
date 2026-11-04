@@ -39,11 +39,6 @@ public class EventSeat {
     @Getter
     private EventSeatStatus status = EventSeatStatus.FREE;
 
-    @OneToMany(mappedBy = "eventSeat", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-    @JsonIgnore
-    @Getter
-    private List<Ticket> tickets;
-
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, mappedBy = "eventSeat")
     @JsonIgnore
     @Getter
@@ -52,15 +47,5 @@ public class EventSeat {
     public EventSeat(EventSector eventSector, Seat seat) {
         this.eventSector = eventSector;
         this.seat = seat;
-    }
-
-    public void addTicket(Ticket ticket) {
-        this.tickets.add(ticket);
-        ticket.setEventSeat(this);
-    }
-
-    public void removeTicket(Ticket ticket) {
-        this.tickets.remove(ticket);
-        ticket.setEventSeat(null);
     }
 }

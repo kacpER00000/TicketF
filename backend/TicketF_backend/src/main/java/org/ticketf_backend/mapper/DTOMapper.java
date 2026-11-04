@@ -191,6 +191,37 @@ public final class DTOMapper {
         );
     }
 
+    public static OrderSummaryDTO toOrderSummaryDTO(Order order) {
+        if (order == null) {
+            return null;
+        }
+        return new OrderSummaryDTO(
+                order.getOrderId(),
+                order.getStatus(),
+                order.getTotalAmount(),
+                order.getCreatedAt(),
+                toUserSummaryDTO(order.getUser()),
+                toEventSummaryDTO(order.getEvent())
+        );
+    }
+
+    public static TicketInfoDTO toTicketInfoDTO(Ticket ticket) {
+        if (ticket == null) {
+            return null;
+        }
+        return new TicketInfoDTO(
+                ticket.getTicketId(),
+                toOrderSummaryDTO(ticket.getOrder()),
+                ticket.getAttendeeFirstName(),
+                ticket.getAttendeeLastName(),
+                ticket.getAttendeeBirthdate(),
+                toEventSectorSummaryDTO(ticket.getEventSector()),
+                toSeatSummaryDTO(ticket.getEventSeat()),
+                ticket.getStatus(),
+                Boolean.TRUE.equals(ticket.getIsPersonalized())
+        );
+    }
+
     public static OrganizerDTO toOrganizerDTO(Organizer organizer) {
         if (organizer == null) {
             return null;
