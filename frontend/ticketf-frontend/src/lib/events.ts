@@ -1,6 +1,28 @@
 import {EventItem, EventResponse, EventSummaryPageable} from "@/types/types";
 
 export const EventApi = {
+
+    getEventByEventId: async (eventId: string | number): Promise<EventItem | null> => {
+        try{
+            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/events/${eventId}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                cache: 'no-cache',
+            });
+            if(!response.ok){
+                console.error(`API ERROR: ${response.status} ${response.statusText}`);
+                return null;
+            }
+            const data = (await response.json()) as EventItem;
+            return data ?? null;
+        } catch (error){
+            console.error("API Error: ", error);
+            return null;
+        }
+    },
+
     getLatestEvents: async (): Promise<EventItem[]> => {
         try {
             const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND}/events`, {
